@@ -472,46 +472,10 @@
     }
 }
 
-/* Material You surfaces (OKLCH analogous directional lighting + overhead specular edge) */
+/* Material You surfaces (end-4 tonal elevation & progress materials) */
 .hero-material {
-    background:
-        radial-gradient(
-            85% 120% at 10% 0% in oklch,
-            color-mix(in oklch, var(--hero-c) 40%, transparent) 0%,
-            color-mix(in oklch, var(--hero-c) 12%, transparent) 42%,
-            color-mix(in oklch, var(--hero-c) 0%, transparent) 72%
-        ),
-        radial-gradient(
-            70% 105% at 92% 100% in oklch,
-            color-mix(in oklch, var(--hero-d) 30%, transparent) 0%,
-            color-mix(in oklch, var(--hero-d) 0%, transparent) 68%
-        ),
-        linear-gradient(180deg in oklch, var(--hero-a) 0%, var(--hero-b) 100%);
+    background: radial-gradient(120% 150% at 0% 0%, var(--hero-a) 0%, var(--hero-b) 42%, var(--hero-c) 78%, var(--hero-d) 100%);
     color: var(--md-on-primary-container);
-    border: 1px solid color-mix(in oklch, var(--md-primary) 16%, var(--border));
-    box-shadow:
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.78),
-        0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.dark .hero-material {
-    background:
-        radial-gradient(
-            80% 115% at 12% 0% in oklch,
-            color-mix(in oklch, var(--hero-c) 24%, transparent) 0%,
-            color-mix(in oklch, var(--hero-c) 7%, transparent) 44%,
-            color-mix(in oklch, var(--hero-c) 0%, transparent) 72%
-        ),
-        radial-gradient(
-            65% 95% at 90% 10% in oklch,
-            color-mix(in oklch, var(--hero-d) 14%, transparent) 0%,
-            color-mix(in oklch, var(--hero-d) 0%, transparent) 66%
-        ),
-        linear-gradient(180deg in oklch, var(--hero-a) 0%, var(--hero-b) 100%);
-    border-color: color-mix(in oklch, var(--md-primary) 18%, rgba(255, 255, 255, 0.08));
-    box-shadow:
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
-        0 12px 28px -12px rgba(0, 0, 0, 0.45);
 }
 
 .emph-card {

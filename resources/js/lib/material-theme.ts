@@ -219,7 +219,7 @@ export function buildMaterialTokens(settings: MaterialThemeSettings, isDark: boo
     const balancedSecondaryContainer =
         settings.contrast === 0 ? hexFromArgb(s.secondaryPalette.tone(isDark ? 26 : 92)) : secondaryContainer;
 
-    // Analogous directional studio lighting for .hero-material (OKLCH layered blooms, zero muddy tertiary olive/brown)
+    // Sweeping radial hero tokens (borderless dark velvety left -> luminous analogous glow right)
     const baseHue = s.primaryPalette.hue;
     const analogousHue = (baseHue + 18) % 360;
     const isMono = s.primaryPalette.chroma < 4;
