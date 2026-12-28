@@ -48,6 +48,15 @@ class TrustAndSafetyTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_unconfirmed_users_must_confirm_password_before_exporting_data(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('profile.export'))
+            ->assertRedirect(route('password.confirm'));
+    }
+
     public function test_user_can_export_only_their_own_data_without_sensitive_fields(): void
     {
         $user = User::factory()->create(['name' => 'Kaito', 'currency_code' => 'PHP']);
@@ -92,9 +101,12 @@ class TrustAndSafetyTest extends TestCase
             'weekly_target_minutes' => 60,
         ]);
 
-        $response = $this->actingAs($user)->get(route('profile.export'));
+        $response = $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('profile.export'));
 
         $response->assertOk();
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('cache-control'));
         $this->assertStringContainsString('application/json', (string) $response->headers->get('content-type'));
         $this->assertStringContainsString('pancake-export-', (string) $response->headers->get('content-disposition'));
 

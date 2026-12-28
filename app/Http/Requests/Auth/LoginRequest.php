@@ -43,7 +43,8 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), 60);
+            RateLimiter::hit($this->emailThrottleKey(), 900);
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -51,6 +52,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->emailThrottleKey());
     }
 
     /**
@@ -60,13 +62,19 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $ipLimited = RateLimiter::tooManyAttempts($this->throttleKey(), 5);
+        $emailLimited = RateLimiter::tooManyAttempts($this->emailThrottleKey(), 10);
+
+        if (! $ipLimited && ! $emailLimited) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(
+            $ipLimited ? RateLimiter::availableIn($this->throttleKey()) : 0,
+            $emailLimited ? RateLimiter::availableIn($this->emailThrottleKey()) : 0,
+        );
 
         throw ValidationException::withMessages([
             'email' => __('auth.throttle', [
@@ -82,5 +90,13 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    /**
+     * Get the per-email backup rate limiting throttle key.
+     */
+    public function emailThrottleKey(): string
+    {
+        return 'login:email:'.Str::transliterate(Str::lower($this->string('email')));
     }
 }

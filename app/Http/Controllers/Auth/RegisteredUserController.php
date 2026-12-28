@@ -47,7 +47,7 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user, true);
+        Auth::login($user);
 
         return to_route('onboarding.show');
     }

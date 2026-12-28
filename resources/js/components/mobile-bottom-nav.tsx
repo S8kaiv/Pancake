@@ -32,7 +32,7 @@ export function MobileBottomNav() {
                         <Link
                             key={tab.href}
                             href={tab.href}
-                            prefetch
+                            prefetch={tab.href !== '/finance'}
                             className={cn(
                                 'pressable flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10.5px] font-semibold',
                                 active ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]' : 'text-muted-foreground',

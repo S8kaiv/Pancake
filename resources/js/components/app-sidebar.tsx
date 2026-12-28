@@ -14,9 +14,23 @@ import {
 } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
-import { type NavItem } from '@/types';
+import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookMarked, BrainCircuit, CalendarDays, CheckSquare, ClipboardList, FileText, Moon, Palette, Sun, SunMedium, Timer, Wallet } from 'lucide-react';
+import {
+    BookMarked,
+    BrainCircuit,
+    CalendarDays,
+    CheckSquare,
+    ClipboardList,
+    FileText,
+    Moon,
+    Palette,
+    Shield,
+    Sun,
+    SunMedium,
+    Timer,
+    Wallet,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const coreNavItems: NavItem[] = [
@@ -72,7 +86,11 @@ function NavSection({ label, items, bordered = false }: { label?: string; items:
                                         'bg-[var(--md-secondary-container)] font-semibold text-[var(--md-on-secondary-container)] hover:bg-[var(--md-secondary-container)]',
                                 )}
                             >
-                                <Link href={item.url} prefetch onClick={() => setOpenMobile(false)}>
+                                <Link
+                                    href={item.url}
+                                    prefetch={item.url !== '/admin' && item.url !== '/finance'}
+                                    onClick={() => setOpenMobile(false)}
+                                >
                                     {item.icon && <item.icon className="size-[18px] shrink-0" />}
                                     <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                                 </Link>
@@ -86,8 +104,11 @@ function NavSection({ label, items, bordered = false }: { label?: string; items:
 }
 
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
     const { isDark, updateAppearance } = useAppearance();
     const { setOpenMobile } = useSidebar();
+    const resolvedLifeNavItems: NavItem[] =
+        auth?.is_admin === true ? [...lifeNavItems, { title: 'Admin', url: '/admin', icon: Shield }] : lifeNavItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -108,7 +129,7 @@ export function AppSidebar() {
             <SidebarContent data-tour="nav-desktop" className="gap-1 overflow-x-hidden">
                 <NavSection items={coreNavItems} />
                 <NavSection label="Learn" items={learnNavItems} bordered />
-                <NavSection label="Life" items={lifeNavItems} bordered />
+                <NavSection label="Life" items={resolvedLifeNavItems} bordered />
             </SidebarContent>
 
             <SidebarFooter className="gap-2 px-0 pt-3 group-data-[collapsible=icon]:items-center">

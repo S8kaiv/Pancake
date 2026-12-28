@@ -1,7 +1,8 @@
-import { prefersReducedMotion, useIsomorphicLayoutEffect } from '@/components/gsap-motion';
+import { ensureGsapEases, GSAP_EASE, prefersReducedMotion, useIsomorphicLayoutEffect } from '@/components/gsap-motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
+import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Palette, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -290,6 +291,8 @@ export function QuickTour() {
     }));
 
     const popoverRef = useRef<HTMLDivElement | null>(null);
+    const stepBodyRef = useRef<HTMLDivElement | null>(null);
+    const prevStepIndexRef = useRef<number | null>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
     const titleId = useId();
     const descId = useId();
@@ -341,6 +344,52 @@ export function QuickTour() {
         const { height } = popoverRef.current.getBoundingClientRect();
         if (height > 0) setPopoverHeight(height);
     }, [open, stepIndex, activeSteps]);
+
+    // Sync inner callout copy softly when stepping through tour steps (skip initial open)
+    useIsomorphicLayoutEffect(() => {
+        if (!open) {
+            prevStepIndexRef.current = null;
+            return;
+        }
+
+        const prev = prevStepIndexRef.current;
+        prevStepIndexRef.current = stepIndex;
+        if (prev === null || prev === stepIndex) return;
+
+        const body = stepBodyRef.current;
+        if (!body) return;
+
+        ensureGsapEases();
+
+        const mm = gsap.matchMedia();
+        mm.add(
+            {
+                normal: '(prefers-reduced-motion: no-preference)',
+                reduce: '(prefers-reduced-motion: reduce)',
+            },
+            (context) => {
+                const { reduce } = context.conditions as { normal: boolean; reduce: boolean };
+
+                if (reduce) {
+                    gsap.fromTo(
+                        body,
+                        { opacity: 0.5 },
+                        { opacity: 1, duration: 0.12, ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity' },
+                    );
+                    return;
+                }
+
+                gsap.fromTo(
+                    body,
+                    { opacity: 0.45, y: 6 },
+                    { opacity: 1, y: 0, duration: 0.2, ease: GSAP_EASE.out, overwrite: 'auto', clearProps: 'transform,opacity' },
+                );
+            },
+            body,
+        );
+
+        return () => mm.revert();
+    }, [open, stepIndex]);
 
     // Locate, scroll into view, and track the active target rect
     useIsomorphicLayoutEffect(() => {
@@ -516,23 +565,25 @@ export function QuickTour() {
                     </button>
                 </div>
 
-                <h2 id={titleId} className="mt-2.5 text-[15px] leading-snug font-semibold tracking-[-0.015em]">
-                    {step.title}
-                </h2>
-                <p id={descId} className="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-[13px]">
-                    {step.body}
-                </p>
+                <div ref={stepBodyRef}>
+                    <h2 id={titleId} className="mt-2.5 text-[15px] leading-snug font-semibold tracking-[-0.015em]">
+                        {step.title}
+                    </h2>
+                    <p id={descId} className="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-[13px]">
+                        {step.body}
+                    </p>
 
-                {step.action && (
-                    <Link
-                        href={step.action.href}
-                        onClick={close}
-                        className="text-primary mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
-                    >
-                        <Palette className="size-3.5" />
-                        {step.action.label}
-                    </Link>
-                )}
+                    {step.action && (
+                        <Link
+                            href={step.action.href}
+                            onClick={close}
+                            className="text-primary mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                        >
+                            <Palette className="size-3.5" />
+                            {step.action.label}
+                        </Link>
+                    )}
+                </div>
 
                 <div className="sr-only" aria-live="polite">
                     Step {stepIndex + 1} of {activeSteps.length}: {step.title}. {step.body}
@@ -543,7 +594,10 @@ export function QuickTour() {
                         {activeSteps.map((s, idx) => (
                             <span
                                 key={s.id}
-                                className={cn('h-1.5 rounded-full', idx === stepIndex ? 'bg-primary w-4' : 'surface-track w-1.5')}
+                                className={cn(
+                                    'h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
+                                    idx === stepIndex ? 'bg-primary w-4' : 'surface-track w-1.5',
+                                )}
                             />
                         ))}
                     </div>

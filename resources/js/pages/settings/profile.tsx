@@ -1,4 +1,5 @@
 import DeleteUser from '@/components/delete-user';
+import { CollapsibleReveal } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,14 +45,16 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
     const { auth, hub } = usePage<SharedData>().props;
     const currentCurrency = auth.user.currency_code ?? hub.finance.default_currency;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful, isDirty } = useForm({
+    const { data, setData, patch, reset, errors, processing, recentlySuccessful, isDirty } = useForm({
         name: auth.user.name,
         email: auth.user.email,
+        current_password: '',
         currency_code: currentCurrency,
         convert_existing_amounts: true as boolean,
         daily_digest_enabled: auth.user.daily_digest_enabled ?? true,
     });
 
+    const emailChanged = data.email.trim().toLowerCase() !== auth.user.email.trim().toLowerCase();
     const currencyChanged = data.currency_code !== currentCurrency;
     const previewRate = currencyChanged ? (currencyRates?.rates?.[data.currency_code] ?? null) : null;
 
@@ -60,6 +63,7 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
 
         patch(route('profile.update'), {
             preserveScroll: true,
+            onSuccess: () => reset('current_password'),
         });
     };
 
@@ -112,6 +116,28 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
                                     <InputError message={errors.email} />
                                 </div>
                             </div>
+
+                            <CollapsibleReveal open={emailChanged} openDuration={0.22} closeDuration={0.18} className="mt-0!">
+                                <div className="pt-4">
+                                    <div className="surface-tile min-w-0 space-y-1.5 rounded-2xl p-4">
+                                        <Label htmlFor="current_password">Current password</Label>
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            Confirm your password to change your email address.
+                                        </p>
+                                        <Input
+                                            id="current_password"
+                                            type="password"
+                                            className="block w-full sm:max-w-sm"
+                                            value={data.current_password}
+                                            onChange={(e) => setData('current_password', e.target.value)}
+                                            required={emailChanged}
+                                            autoComplete="current-password"
+                                            placeholder="Current password"
+                                        />
+                                        <InputError message={errors.current_password} />
+                                    </div>
+                                </div>
+                            </CollapsibleReveal>
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
                                 <div className="surface-tile flex items-start gap-2.5 rounded-2xl px-4 py-3 text-xs">
@@ -188,46 +214,48 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
                                         </div>
                                     </div>
 
-                                    {currencyChanged && (
-                                        <div className="surface-tile mt-3 space-y-2.5 rounded-2xl p-3.5 text-xs">
-                                            {previewRate !== null && (
-                                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="inline-flex items-center gap-1.5 font-semibold tabular-num [overflow-wrap:anywhere]">
-                                                        <ArrowRightLeft className="text-primary size-3.5 shrink-0" />1 {currentCurrency} ≈{' '}
-                                                        {formatRate(previewRate)} {data.currency_code}
-                                                    </span>
-                                                    <span className="text-muted-foreground text-[11px]">
-                                                        {currencyRates?.source === 'live'
-                                                            ? `Live rate${currencyRates.as_of ? ` · ${currencyRates.as_of}` : ''}`
-                                                            : 'Estimated rate'}
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            {hasFinanceRecords ? (
-                                                <div className="flex items-start gap-2.5">
-                                                    <Checkbox
-                                                        id="convert-existing-amounts"
-                                                        checked={data.convert_existing_amounts}
-                                                        onCheckedChange={(checked) => setData('convert_existing_amounts', checked === true)}
-                                                        className="mt-0.5 shrink-0"
-                                                    />
-                                                    <div className="min-w-0 space-y-0.5">
-                                                        <Label htmlFor="convert-existing-amounts" className="cursor-pointer text-xs font-semibold">
-                                                            Convert existing wallets, transactions &amp; budgets
-                                                        </Label>
-                                                        <p className="text-muted-foreground text-[11px] leading-relaxed">
-                                                            Uncheck to keep the same numbers and only switch the currency symbol.
-                                                        </p>
+                                    <CollapsibleReveal open={currencyChanged} openDuration={0.22} closeDuration={0.18}>
+                                        <div className="pt-3">
+                                            <div className="surface-tile space-y-2.5 rounded-2xl p-3.5 text-xs">
+                                                {previewRate !== null && (
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="inline-flex items-center gap-1.5 font-semibold tabular-num [overflow-wrap:anywhere]">
+                                                            <ArrowRightLeft className="text-primary size-3.5 shrink-0" />1 {currentCurrency} ≈{' '}
+                                                            {formatRate(previewRate)} {data.currency_code}
+                                                        </span>
+                                                        <span className="text-muted-foreground text-[11px]">
+                                                            {currencyRates?.source === 'live'
+                                                                ? `Live rate${currencyRates.as_of ? ` · ${currencyRates.as_of}` : ''}`
+                                                                : 'Estimated rate'}
+                                                        </span>
                                                     </div>
-                                                </div>
-                                            ) : (
-                                                <p className="text-muted-foreground text-[11px]">
-                                                    Your Money page will display balances and budgets in {data.currency_code}.
-                                                </p>
-                                            )}
+                                                )}
+
+                                                {hasFinanceRecords ? (
+                                                    <div className="flex items-start gap-2.5">
+                                                        <Checkbox
+                                                            id="convert-existing-amounts"
+                                                            checked={data.convert_existing_amounts}
+                                                            onCheckedChange={(checked) => setData('convert_existing_amounts', checked === true)}
+                                                            className="mt-0.5 shrink-0"
+                                                        />
+                                                        <div className="min-w-0 space-y-0.5">
+                                                            <Label htmlFor="convert-existing-amounts" className="cursor-pointer text-xs font-semibold">
+                                                                Convert existing wallets, transactions &amp; budgets
+                                                            </Label>
+                                                            <p className="text-muted-foreground text-[11px] leading-relaxed">
+                                                                Uncheck to keep the same numbers and only switch the currency symbol.
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        Your Money page will display balances and budgets in {data.currency_code}.
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
-                                    )}
+                                    </CollapsibleReveal>
                                 </div>
 
                                 <div className="py-3.5 last:pb-0">
@@ -277,24 +305,26 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
                             </div>
 
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/45 pt-4">
-                                <div aria-live="polite" className="flex min-h-7 min-w-0 items-center">
-                                    {recentlySuccessful ? (
-                                        <span
-                                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-[opacity,transform] duration-200 ease-[var(--ease-out)]"
-                                            style={{
-                                                backgroundColor: 'var(--c-ok-ctr)',
-                                                color: 'var(--on-c-ok-ctr)',
-                                            }}
-                                        >
-                                            <Check className="size-3.5 shrink-0" />
-                                            Saved
-                                        </span>
-                                    ) : isDirty ? (
-                                        <span className="text-muted-foreground inline-flex items-center gap-2 text-xs font-medium">
+                                <div aria-live="polite" className="grid min-h-7 min-w-0 items-center">
+                                    <span
+                                        aria-hidden={!recentlySuccessful}
+                                        className={`col-start-1 row-start-1 inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-[opacity,transform] duration-180 ease-[var(--ease-out)] motion-reduce:translate-y-0 ${
+                                            recentlySuccessful ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1 opacity-0'
+                                        }`}
+                                        style={{
+                                            backgroundColor: 'var(--c-ok-ctr)',
+                                            color: 'var(--on-c-ok-ctr)',
+                                        }}
+                                    >
+                                        <Check className="size-3.5 shrink-0" />
+                                        Saved
+                                    </span>
+                                    {!recentlySuccessful && isDirty && (
+                                        <span className="text-muted-foreground col-start-1 row-start-1 inline-flex items-center gap-2 text-xs font-medium">
                                             <span className="bg-primary size-1.5 shrink-0 rounded-full" aria-hidden="true" />
                                             You have unsaved changes
                                         </span>
-                                    ) : null}
+                                    )}
                                 </div>
 
                                 <Button type="submit" disabled={processing} className="pressable shrink-0 rounded-full px-5">

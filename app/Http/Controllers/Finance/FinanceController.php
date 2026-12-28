@@ -38,7 +38,7 @@ class FinanceController extends Controller
             'type' => $request->string('type')->toString(),
             'category_id' => $request->string('category_id')->toString(),
             'account_id' => $request->string('account_id')->toString(),
-            'search' => trim($request->string('search')->toString()),
+            'search' => mb_substr(trim($request->string('search')->toString()), 0, 100),
         ];
 
         $accounts = $user->financeAccounts()

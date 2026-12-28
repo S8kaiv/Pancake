@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
 use App\Services\Finance\CurrencyConversionService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -50,26 +51,35 @@ class ProfileController extends Controller
             : true;
 
         $conversion = null;
+        $lockedPreviousCurrency = $previousCurrency;
         $prefetchedRate = ($nextCurrency !== $previousCurrency && $shouldConvert)
             ? $converter->getRate($previousCurrency, $nextCurrency)
             : null;
 
-        DB::transaction(function () use ($user, $validated, $previousCurrency, $nextCurrency, $shouldConvert, $converter, $prefetchedRate, &$conversion): void {
-            $user->fill([
+        DB::transaction(function () use ($user, $validated, $previousCurrency, $nextCurrency, $shouldConvert, $converter, $prefetchedRate, &$conversion, &$lockedPreviousCurrency): void {
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $lockedPreviousCurrency = $lockedUser->currency_code ?: (string) config('hub.finance.default_currency', 'PHP');
+
+            $lockedUser->fill([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 ...(array_key_exists('currency_code', $validated) ? ['currency_code' => $validated['currency_code']] : []),
                 ...(array_key_exists('daily_digest_enabled', $validated) ? ['daily_digest_enabled' => (bool) $validated['daily_digest_enabled']] : []),
             ]);
 
-            if ($user->isDirty('email')) {
-                $user->email_verified_at = null;
+            if ($lockedUser->isDirty('email')) {
+                $lockedUser->email_verified_at = null;
             }
 
-            $user->save();
+            $lockedUser->save();
 
-            if ($nextCurrency !== $previousCurrency && $shouldConvert) {
-                $conversion = $converter->convertUserAmounts($user, $previousCurrency, $nextCurrency, $prefetchedRate);
+            if ($nextCurrency !== $lockedPreviousCurrency && $shouldConvert) {
+                $conversion = $converter->convertUserAmounts(
+                    $lockedUser,
+                    $lockedPreviousCurrency,
+                    $nextCurrency,
+                    $lockedPreviousCurrency === $previousCurrency ? $prefetchedRate : null,
+                );
             }
         });
 
@@ -79,7 +89,7 @@ class ProfileController extends Controller
 
             return to_route('profile.edit')->with(
                 'success',
-                "Currency changed to {$nextCurrency} and amounts converted (1 {$previousCurrency} = {$formattedRate} {$nextCurrency}, {$sourceLabel}).",
+                "Currency changed to {$nextCurrency} and amounts converted (1 {$lockedPreviousCurrency} = {$formattedRate} {$nextCurrency}, {$sourceLabel}).",
             );
         }
 
@@ -128,6 +138,7 @@ class ProfileController extends Controller
             echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }, $filename, [
             'Content-Type' => 'application/json; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 
@@ -148,6 +159,7 @@ class ProfileController extends Controller
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();
 
         return redirect('/');
     }

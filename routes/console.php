@@ -99,3 +99,24 @@ Artisan::command(
         return self::SUCCESS;
     },
 )->purpose('Seed an onboarded, pre-populated demo account for App Store / Google Play reviewers');
+
+Artisan::command('pancake:admin {email : The user email address} {--revoke : Remove admin access}', function (): int {
+    $email = mb_strtolower(trim((string) $this->argument('email')));
+    $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+    if ($user === null) {
+        $this->error("No user found with email: {$email}");
+
+        return self::FAILURE;
+    }
+
+    $revoke = (bool) $this->option('revoke');
+    $user->is_admin = ! $revoke;
+    $user->save();
+
+    $this->info($revoke
+        ? "Revoked admin access from {$user->email}."
+        : "Granted admin access to {$user->email}.");
+
+    return self::SUCCESS;
+})->purpose('Grant or revoke admin access for a user by email');

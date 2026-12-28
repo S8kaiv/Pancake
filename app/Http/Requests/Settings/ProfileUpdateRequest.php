@@ -16,6 +16,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $emailChanged = mb_strtolower(trim((string) $this->input('email', '')))
+            !== mb_strtolower(trim((string) $this->user()->email));
+
         return [
             'name' => ['required', 'string', 'max:255'],
 
@@ -27,6 +30,8 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+
+            ...($emailChanged ? ['current_password' => ['required', 'string', 'current_password']] : []),
 
             'currency_code' => [
                 'sometimes',

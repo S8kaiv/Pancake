@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\StudySessionController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TaskController;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -115,6 +117,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('notifications', [NotificationController::class, 'clear'])->name('notifications.clear');
     Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
     Route::patch('settings/timezone', [NotificationController::class, 'updateTimezone'])->name('settings.timezone');
+
+    Route::get('admin', AdminDashboardController::class)
+        ->middleware([EnsureUserIsAdmin::class, 'password.confirm:password.confirm,900', 'throttle:60,1'])
+        ->name('admin.index');
 });
 
 require __DIR__.'/settings.php';

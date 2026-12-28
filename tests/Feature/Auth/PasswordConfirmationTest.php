@@ -41,4 +41,15 @@ class PasswordConfirmationTest extends TestCase
 
         $response->assertSessionHasErrors();
     }
+
+    public function test_password_confirmation_rejects_non_string_password()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/confirm-password', [
+            'password' => ['not-a-string'],
+        ]);
+
+        $response->assertSessionHasErrors('password');
+    }
 }

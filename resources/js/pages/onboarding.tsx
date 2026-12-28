@@ -1,3 +1,4 @@
+import { ensureGsapEases, GSAP_EASE, useIsomorphicLayoutEffect } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,8 +9,9 @@ import { WALLPAPER_PRESETS } from '@/lib/material-theme';
 import { cn } from '@/lib/utils';
 import { type FinanceAccountKind, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Check, Landmark, LoaderCircle, Plus, Smartphone, Wallet, X } from 'lucide-react';
-import { type FormEventHandler, useState } from 'react';
+import { type FormEventHandler, useRef, useState } from 'react';
 
 type SelectedWallet = {
     name: string;
@@ -65,6 +67,50 @@ export default function Onboarding() {
     const [customWalletName, setCustomWalletName] = useState('');
     const [customWalletKind, setCustomWalletKind] = useState<FinanceAccountKind>('ewallet');
     const [skipping, setSkipping] = useState(false);
+
+    const stepPanelRef = useRef<HTMLDivElement | null>(null);
+    const prevStepRef = useRef<1 | 2 | 3>(step);
+
+    useIsomorphicLayoutEffect(() => {
+        const prev = prevStepRef.current;
+        prevStepRef.current = step;
+        if (prev === step) return;
+
+        const panel = stepPanelRef.current;
+        if (!panel) return;
+
+        const dir = step > prev ? 1 : -1;
+        ensureGsapEases();
+
+        const mm = gsap.matchMedia();
+        mm.add(
+            {
+                normal: '(prefers-reduced-motion: no-preference)',
+                reduce: '(prefers-reduced-motion: reduce)',
+            },
+            (context) => {
+                const { reduce } = context.conditions as { normal: boolean; reduce: boolean };
+
+                if (reduce) {
+                    gsap.fromTo(
+                        panel,
+                        { opacity: 0.4 },
+                        { opacity: 1, duration: 0.14, ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity' },
+                    );
+                    return;
+                }
+
+                gsap.fromTo(
+                    panel,
+                    { opacity: 0, x: dir * 16 },
+                    { opacity: 1, x: 0, duration: 0.22, ease: GSAP_EASE.out, overwrite: 'auto', clearProps: 'transform,opacity' },
+                );
+            },
+            panel,
+        );
+
+        return () => mm.revert();
+    }, [step]);
 
     const { data, setData, post, processing, errors } = useForm<{
         currency_code: string;
@@ -163,13 +209,16 @@ export default function Onboarding() {
         <div className="flex items-center justify-between gap-3">
             <div className="flex flex-1 gap-1.5" aria-label={`Step ${step} of 3`}>
                 {([1, 2, 3] as const).map((n) => (
-                    <span
-                        key={n}
-                        className={cn(
-                            'h-1 flex-1 rounded-full transition-colors duration-200',
-                            n <= step ? 'bg-primary' : 'bg-foreground/12',
-                        )}
-                    />
+                    <span key={n} className="bg-foreground/12 relative h-1 flex-1 overflow-hidden rounded-full">
+                        <span
+                            className={cn(
+                                'bg-primary block h-full w-full origin-left rounded-full transition-transform duration-220 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                                n <= step
+                                    ? 'scale-x-100 motion-reduce:opacity-100'
+                                    : 'scale-x-0 motion-reduce:scale-x-100 motion-reduce:opacity-0',
+                            )}
+                        />
+                    </span>
                 ))}
             </div>
             <button
@@ -195,6 +244,7 @@ export default function Onboarding() {
             <Head title="Welcome to Pancake" />
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <div ref={stepPanelRef}>
                 {/* STEP 1: PERSONALIZE */}
                 {step === 1 && (
                     <div className="space-y-5">
@@ -427,11 +477,17 @@ export default function Onboarding() {
                                 </div>
                                 <span
                                     className={cn(
-                                        'flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150',
-                                        data.add_starter_categories ? 'bg-primary justify-end' : 'bg-foreground/20 justify-start',
+                                        'inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-[background-color] duration-150 ease-[var(--ease-out)]',
+                                        data.add_starter_categories ? 'bg-primary' : 'bg-foreground/20',
                                     )}
                                 >
-                                    <span className="size-4 rounded-full bg-white shadow-xs" />
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'block size-4 rounded-full bg-white shadow-xs transition-transform duration-150 ease-[var(--ease-out)]',
+                                            data.add_starter_categories ? 'translate-x-4' : 'translate-x-0',
+                                        )}
+                                    />
                                 </span>
                             </button>
                             <InputError message={errors.wallets} />
@@ -478,6 +534,8 @@ export default function Onboarding() {
                         </div>
                     </div>
                 )}
+
+                </div>
 
                 {/* Footer Navigation */}
                 <div className="flex items-center gap-2 pt-1">

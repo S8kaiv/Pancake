@@ -20,7 +20,7 @@ class NoteController extends Controller
         $filters = [
             'subject_id' => $request->string('subject_id')->toString(),
             'pinned' => $request->string('pinned')->toString(),
-            'search' => trim($request->string('search')->toString()),
+            'search' => mb_substr(trim($request->string('search')->toString()), 0, 100),
         ];
 
         $query = $user->notes()->with('subject:id,name,color');
