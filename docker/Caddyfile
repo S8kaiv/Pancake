@@ -7,5 +7,6 @@
 :{$PORT:8080} {
     root * /app/public
     encode zstd br gzip
+    header /sw.js Cache-Control "no-cache"
     php_server
 }
