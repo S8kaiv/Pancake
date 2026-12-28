@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF3E4" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E120B" />
+        <title>Offline - Pancake</title>
+        <script>
+            (function () {
+                try {
+                    var mode = localStorage.getItem('appearance');
+                    var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    if (dark) document.documentElement.classList.add('dark');
+                } catch (e) {}
+            })();
+        </script>
+        <style>
+            :root {
+                color-scheme: light;
+                --bg: #fbf3e4;
+                --card: #fff9f0;
+                --border: #dfcbb0;
+                --ink: #2d1a10;
+                --muted: #4e382b;
+                --eyebrow: #7c4d1e;
+                --primary: #b33f53;
+                --primary-hover: #9e3547;
+                --tile: #f5e9d6;
+            }
+            .dark {
+                color-scheme: dark;
+                --bg: #1e120b;
+                --card: #271912;
+                --border: #4f382b;
+                --ink: #fff1e0;
+                --muted: #e3ceba;
+                --eyebrow: #f5cb86;
+                --primary: #b33f53;
+                --primary-hover: #c54b60;
+                --tile: #33221a;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                min-height: 100dvh;
+                background: var(--bg);
+                color: var(--ink);
+                font-family: 'Plus Jakarta Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+                -webkit-font-smoothing: antialiased;
+            }
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+            .card {
+                width: 100%;
+                max-width: 420px;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 28px;
+                padding: 32px 28px;
+                text-align: center;
+                box-shadow: 0 24px 56px -28px rgba(45, 26, 16, 0.28);
+            }
+            .logo {
+                width: 56px;
+                height: 56px;
+                margin: 0 auto 18px;
+                display: block;
+            }
+            .eyebrow {
+                margin: 0;
+                font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                color: var(--eyebrow);
+            }
+            h1 {
+                margin: 8px 0 10px;
+                font-size: 24px;
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                line-height: 1.15;
+            }
+            p {
+                margin: 0 auto;
+                max-width: 32ch;
+                font-size: 14px;
+                line-height: 1.55;
+                color: var(--muted);
+            }
+            .actions {
+                margin-top: 24px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                align-items: center;
+            }
+            button {
+                appearance: none;
+                border: 0;
+                border-radius: 9999px;
+                background: var(--primary);
+                color: #ffffff;
+                font: inherit;
+                font-size: 14px;
+                font-weight: 700;
+                padding: 11px 24px;
+                cursor: pointer;
+                touch-action: manipulation;
+                transition: transform 130ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease;
+            }
+            button:hover {
+                background: var(--primary-hover);
+            }
+            button:active {
+                transform: scale(0.97);
+            }
+            .hint {
+                margin-top: 4px;
+                padding: 6px 12px;
+                border-radius: 9999px;
+                background: var(--tile);
+                font-size: 12px;
+                color: var(--muted);
+            }
+        </style>
+    </head>
+    <body>
+        <main class="card" role="main">
+            <svg class="logo" viewBox="0 0 256 256" aria-hidden="true">
+                <rect width="256" height="256" rx="58" fill="#D65A6A" />
+                <path
+                    fill="#FFF6E6"
+                    d="M59.12 146.67Q59.94 146.23 60.86 146.25Q61.79 146.27 62.58 146.75Q67.14 149.47 73.11 151.86Q95.97 161 128 161Q160.03 161 182.89 151.86Q188.86 149.47 193.42 146.75Q194.21 146.27 195.14 146.25Q196.06 146.23 196.88 146.67Q212 154.84 212 165Q212 178.25 187.4 187.63Q162.79 197 128 197Q93.21 197 68.6 187.63Q44 178.25 44 165Q44 154.84 59.12 146.67Z"
+                />
+                <path
+                    fill="#FFF6E6"
+                    d="M99.08 98.31Q99.92 98.17 100.74 98.43Q101.55 98.7 102.15 99.31Q108.56 105.83 119.39 114.86Q122.3 117.3 123.9 118.67Q125.67 120.18 128 120.18Q130.33 120.18 132.1 118.67Q133.7 117.3 136.61 114.86Q147.44 105.83 153.85 99.31Q154.45 98.7 155.26 98.43Q156.08 98.17 156.92 98.31Q176.99 101.65 189.56 108.86Q203 116.57 203 126Q203 138.43 181.03 147.21Q159.07 156 128 156Q96.93 156 74.97 147.21Q53 138.43 53 126Q53 116.57 66.44 108.86Q79.01 101.65 99.08 98.31Z"
+                />
+                <path
+                    fill="#FFDF8C"
+                    d="M131.7 55.44Q135.71 51 142.06 51Q150.95 51 157.41 55.12Q165 59.95 165 68.44Q165 79.09 153.98 91.82Q147.68 99.11 133.41 111.02Q130.47 113.48 128.85 114.87Q128.48 115.18 128 115.18Q127.52 115.18 127.15 114.87Q125.53 113.48 122.59 111.02Q108.32 99.11 102.02 91.82Q91 79.09 91 68.44Q91 59.95 98.58 55.12Q105.05 51 113.94 51Q120.29 51 124.3 55.44Q128 59.54 128 65.21Q128 59.54 131.7 55.44Z"
+                />
+            </svg>
+            <p class="eyebrow">No connection</p>
+            <h1>You&rsquo;re offline</h1>
+            <p>Pancake couldn&rsquo;t reach the server on this connection. Your saved data is safe.</p>
+            <div class="actions">
+                <button type="button" onclick="window.location.reload()">Try again</button>
+                <span class="hint">Auto-reloads as soon as you&rsquo;re back online</span>
+            </div>
+        </main>
+        <script>
+            (function () {
+                var checking = false;
+
+                function checkConnection() {
+                    if (checking || document.visibilityState === 'hidden') return;
+                    checking = true;
+                    fetch('/up', { method: 'HEAD', cache: 'no-store' })
+                        .then(function (res) {
+                            if (!res.ok) return;
+                            if (window.location.pathname === '/offline.html') {
+                                window.location.replace('/dashboard');
+                            } else {
+                                window.location.reload();
+                            }
+                        })
+                        .catch(function () {})
+                        .finally(function () {
+                            checking = false;
+                        });
+                }
+
+                window.addEventListener('online', function () {
+                    checkConnection();
+                    window.setTimeout(checkConnection, 1200);
+                });
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible') checkConnection();
+                });
+                window.setInterval(checkConnection, 4000);
+            })();
+        </script>
+    </body>
+</html>
