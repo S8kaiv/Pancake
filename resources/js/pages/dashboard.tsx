@@ -1,5 +1,5 @@
 import { dispatchQuickTour } from '@/components/quick-tour';
-import { CollapsibleReveal } from '@/components/gsap-motion';
+import { CollapsibleReveal, ensureGsapEases, GSAP_EASE, useIsomorphicLayoutEffect } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
 import { SegmentedXpBar, SwipeableRow } from '@/components/motion';
 import { DeadlineCountdown } from '@/components/productivity/deadline-countdown';
@@ -23,6 +23,7 @@ import {
     type XpLogItem,
 } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import gsap from 'gsap';
 import {
     AlertTriangle,
     ArrowRight,
@@ -43,7 +44,7 @@ import {
     X,
     Zap,
 } from 'lucide-react';
-import { type FormEventHandler, useEffect, useMemo, useState } from 'react';
+import { type FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Today', href: '/dashboard' }];
 
@@ -305,6 +306,52 @@ export default function Dashboard({
         return () => window.clearTimeout(timer);
     }, [allStepsDone, firstStepsDismissed, firstStepsDismissKey, firstStepsSeenKey]);
 
+    const celebrationBannerRef = useRef<HTMLDivElement | null>(null);
+
+    useIsomorphicLayoutEffect(() => {
+        if (!allStepsDone || firstStepsDismissed) return;
+        const banner = celebrationBannerRef.current;
+        if (!banner) return;
+
+        ensureGsapEases();
+
+        const mm = gsap.matchMedia();
+        mm.add(
+            {
+                normal: '(prefers-reduced-motion: no-preference)',
+                reduce: '(prefers-reduced-motion: reduce)',
+            },
+            (context) => {
+                const { reduce } = context.conditions as { normal: boolean; reduce: boolean };
+
+                if (reduce) {
+                    gsap.fromTo(
+                        banner,
+                        { opacity: 0 },
+                        { opacity: 1, duration: 0.15, ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity' },
+                    );
+                    return;
+                }
+
+                const tl = gsap.timeline();
+                tl.fromTo(
+                    '[data-celebrate-badge]',
+                    { opacity: 0, scale: 0.88 },
+                    { opacity: 1, scale: 1, duration: 0.26, ease: 'back.out(1.4)', overwrite: 'auto', clearProps: 'transform,opacity' },
+                    0,
+                ).fromTo(
+                    '[data-celebrate-copy]',
+                    { opacity: 0, y: 8 },
+                    { opacity: 1, y: 0, duration: 0.22, stagger: 0.05, ease: GSAP_EASE.out, overwrite: 'auto', clearProps: 'transform,opacity' },
+                    0.04,
+                );
+            },
+            banner,
+        );
+
+        return () => mm.revert();
+    }, [allStepsDone, firstStepsDismissed]);
+
     const quickTaskForm = useForm({ title: '' });
 
     const formatMoney = (cents: number): string =>
@@ -396,9 +443,10 @@ export default function Dashboard({
                     <Card className="border-border/60">
                         <CardContent className="space-y-3.5 p-4 sm:p-5">
                             {allStepsDone ? (
-                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div ref={celebrationBannerRef} className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <span
+                                            data-celebrate-badge
                                             className="flex size-9 shrink-0 items-center justify-center rounded-full"
                                             style={{
                                                 backgroundColor: 'color-mix(in srgb, var(--c-ok) 16%, transparent)',
@@ -408,7 +456,7 @@ export default function Dashboard({
                                         >
                                             <CheckCircle2 className="size-4.5" />
                                         </span>
-                                        <div className="min-w-0">
+                                        <div data-celebrate-copy className="min-w-0">
                                             <p className="text-sm font-semibold">All 4 first steps done</p>
                                             <p className="text-muted-foreground text-xs">
                                                 You have the hang of Pancake — you can reopen the quick tour anytime from the ? button.
@@ -416,6 +464,7 @@ export default function Dashboard({
                                         </div>
                                     </div>
                                     <Button
+                                        data-celebrate-copy
                                         type="button"
                                         variant="secondary"
                                         size="sm"

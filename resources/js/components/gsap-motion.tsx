@@ -137,7 +137,9 @@ export function CollapsibleReveal({
             if (!open) {
                 gsap.set(el, { display: 'none', height: 0, opacity: 0, overflow: 'hidden' });
             }
-            return;
+            return () => {
+                gsap.killTweensOf(el);
+            };
         }
 
         const reduce = prefersReducedMotion();
@@ -147,39 +149,35 @@ export function CollapsibleReveal({
             if (reduce) {
                 gsap.set(el, { display: 'block', height: 'auto', overflow: 'visible' });
                 gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
-                return;
-            }
+            } else {
+                const startHeight = el.style.display === 'none' ? 0 : el.offsetHeight;
+                const startOpacity = el.style.display === 'none' ? 0 : Number(gsap.getProperty(el, 'opacity')) || 0;
 
-            const startHeight = el.style.display === 'none' ? 0 : el.offsetHeight;
-            const startOpacity = el.style.display === 'none' ? 0 : Number(gsap.getProperty(el, 'opacity')) || 0;
+                gsap.set(el, { display: 'block', height: 'auto', overflow: 'hidden' });
+                const targetHeight = el.scrollHeight;
 
-            gsap.set(el, { display: 'block', height: 'auto', overflow: 'hidden' });
-            const targetHeight = el.scrollHeight;
-
-            gsap.fromTo(
-                el,
-                { height: startHeight, opacity: startOpacity },
-                {
-                    height: targetHeight,
-                    opacity: 1,
-                    duration: openDuration,
-                    ease: GSAP_EASE.out,
-                    clearProps: 'height,overflow,opacity',
-                },
-            );
-        } else {
-            if (reduce) {
-                gsap.to(el, {
-                    opacity: 0,
-                    duration: 0.15,
-                    ease: 'power2.out',
-                    onComplete: () => {
-                        gsap.set(el, { display: 'none', height: 0, overflow: 'hidden' });
+                gsap.fromTo(
+                    el,
+                    { height: startHeight, opacity: startOpacity },
+                    {
+                        height: targetHeight,
+                        opacity: 1,
+                        duration: openDuration,
+                        ease: GSAP_EASE.out,
+                        clearProps: 'height,overflow,opacity',
                     },
-                });
-                return;
+                );
             }
-
+        } else if (reduce) {
+            gsap.to(el, {
+                opacity: 0,
+                duration: 0.15,
+                ease: 'power2.out',
+                onComplete: () => {
+                    gsap.set(el, { display: 'none', height: 0, overflow: 'hidden' });
+                },
+            });
+        } else {
             gsap.set(el, { overflow: 'hidden', height: el.offsetHeight });
             gsap.to(el, {
                 height: 0,
@@ -191,6 +189,10 @@ export function CollapsibleReveal({
                 },
             });
         }
+
+        return () => {
+            gsap.killTweensOf(el);
+        };
     }, [open, openDuration, closeDuration]);
 
     return (

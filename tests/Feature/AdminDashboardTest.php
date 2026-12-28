@@ -2,16 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Assignment;
-use App\Models\Exercise;
-use App\Models\FinanceTransaction;
-use App\Models\Note;
-use App\Models\StudySession;
-use App\Models\Subject;
-use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -90,7 +84,7 @@ class AdminDashboardTest extends TestCase
         $admin->is_admin = true;
         $admin->save();
 
-        $activeRecentUser = User::factory()->create([
+        User::factory()->create([
             'name' => 'Alice Active',
             'email' => 'alice@example.com',
             'created_at' => $fixedNow->subDays(4),
@@ -100,7 +94,7 @@ class AdminDashboardTest extends TestCase
             'current_streak' => 1,
         ]);
 
-        $olderUser = User::factory()->create([
+        User::factory()->create([
             'name' => 'Bob Older',
             'email' => 'bob@example.com',
             'created_at' => $fixedNow->subDays(10),
@@ -110,30 +104,22 @@ class AdminDashboardTest extends TestCase
             'current_streak' => 0,
         ]);
 
-        $subjectAdmin = Subject::factory()->for($admin)->create();
-        Subject::factory()->for($activeRecentUser)->create();
-
-        Assignment::factory()->for($admin)->for($subjectAdmin)->create();
-        $deletedAssignment = Assignment::factory()->for($olderUser)->create();
-        $deletedAssignment->delete();
-
-        Task::factory()->for($admin)->for($subjectAdmin)->count(2)->create();
-        $deletedTask = Task::factory()->for($activeRecentUser)->create();
-        $deletedTask->delete();
-
-        StudySession::factory()->for($activeRecentUser)->create();
-        $deletedSession = StudySession::factory()->for($admin)->create();
-        $deletedSession->delete();
-
-        Note::factory()->for($admin)->create();
-        $deletedNote = Note::factory()->for($olderUser)->create();
-        $deletedNote->delete();
-
-        Exercise::factory()->for($activeRecentUser)->create();
-
-        FinanceTransaction::factory()->for($admin)->create();
-        $deletedTx = FinanceTransaction::factory()->for($activeRecentUser)->create();
-        $deletedTx->delete();
+        $expectedTrend = [
+            ['date' => '2026-06-02', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-03', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-04', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-05', 'signups' => 1, 'last_active' => 0],
+            ['date' => '2026-06-06', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-07', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-08', 'signups' => 0, 'last_active' => 1],
+            ['date' => '2026-06-09', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-10', 'signups' => 0, 'last_active' => 1],
+            ['date' => '2026-06-11', 'signups' => 1, 'last_active' => 0],
+            ['date' => '2026-06-12', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-13', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-14', 'signups' => 0, 'last_active' => 0],
+            ['date' => '2026-06-15', 'signups' => 1, 'last_active' => 1],
+        ];
 
         $this->actingAs($admin)
             ->withSession(['auth.password_confirmed_at' => $fixedNow->getTimestamp()])
@@ -142,22 +128,19 @@ class AdminDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/index', false)
                 ->where('auth.is_admin', true)
+                ->missing('moduleAdoption')
                 ->where('kpis.total_users', 3)
                 ->where('kpis.signups_today', 1)
                 ->where('kpis.signups_7d', 2)
                 ->where('kpis.active_today', 1)
                 ->where('kpis.active_7d', 2)
                 ->where('kpis.onboarded_count', 2)
+                ->where('kpis.pending_count', 1)
                 ->where('kpis.onboarded_rate_pct', 67)
+                ->has('trend', 14)
+                ->where('trend', $expectedTrend)
                 ->where('filters.search', '')
-                ->has('moduleAdoption', 7)
-                ->where('moduleAdoption.0', ['key' => 'subjects', 'label' => 'Subjects', 'distinct_users' => 2, 'total_count' => 2])
-                ->where('moduleAdoption.1', ['key' => 'assignments', 'label' => 'Assignments', 'distinct_users' => 1, 'total_count' => 1])
-                ->where('moduleAdoption.2', ['key' => 'tasks', 'label' => 'Tasks', 'distinct_users' => 1, 'total_count' => 2])
-                ->where('moduleAdoption.3', ['key' => 'study_sessions', 'label' => 'Study sessions', 'distinct_users' => 1, 'total_count' => 1])
-                ->where('moduleAdoption.4', ['key' => 'notes', 'label' => 'Notes', 'distinct_users' => 1, 'total_count' => 1])
-                ->where('moduleAdoption.5', ['key' => 'exercises', 'label' => 'Practice cards', 'distinct_users' => 1, 'total_count' => 1])
-                ->where('moduleAdoption.6', ['key' => 'finance_transactions', 'label' => 'Finance entries', 'distinct_users' => 1, 'total_count' => 1])
+                ->where('filters.status', 'all')
                 ->has('recentUsers', 3)
                 ->where('recentUsers.0.id', $admin->id)
                 ->where('recentUsers.0.onboarded', true)
@@ -167,6 +150,151 @@ class AdminDashboardTest extends TestCase
                 ->missing('recentUsers.0.password')
                 ->missing('recentUsers.0.remember_token')
             );
+    }
+
+    public function test_recent_users_status_filters_and_combined_search(): void
+    {
+        $fixedNow = CarbonImmutable::parse('2026-06-15 10:00:00', 'UTC');
+        $this->travelTo($fixedNow);
+
+        $admin = User::factory()->create([
+            'name' => 'Site Admin',
+            'email' => 'admin@example.com',
+            'timezone' => 'UTC',
+            'created_at' => $fixedNow->subDays(2),
+            'onboarded_at' => $fixedNow->subDays(2),
+            'last_activity_date' => '2026-06-15',
+        ]);
+        $admin->is_admin = true;
+        $admin->save();
+
+        $activeEarlier = User::factory()->create([
+            'name' => 'Active Earlier',
+            'email' => 'active@example.com',
+            'created_at' => $fixedNow->subHour(),
+            'onboarded_at' => $fixedNow->subMinutes(30),
+            'last_activity_date' => '2026-06-12',
+        ]);
+
+        $pendingAlice = User::factory()->create([
+            'name' => 'Pending Alice',
+            'email' => 'pending.alice@example.com',
+            'created_at' => $fixedNow->subDay(),
+            'onboarded_at' => null,
+            'last_activity_date' => null,
+        ]);
+
+        $pendingBob = User::factory()->create([
+            'name' => 'Pending Bob',
+            'email' => 'pending.bob@example.com',
+            'created_at' => $fixedNow->subDays(5),
+            'onboarded_at' => null,
+            'last_activity_date' => '2026-06-05',
+        ]);
+
+        $session = ['auth.password_confirmed_at' => $fixedNow->getTimestamp()];
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get('/admin?status=active_7d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/index', false)
+                ->where('filters.status', 'active_7d')
+                ->has('recentUsers', 2)
+                ->where('recentUsers.0.id', $admin->id)
+                ->where('recentUsers.1.id', $activeEarlier->id)
+            );
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get('/admin?status=pending')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/index', false)
+                ->where('filters.status', 'pending')
+                ->has('recentUsers', 2)
+                ->where('recentUsers.0.id', $pendingAlice->id)
+                ->where('recentUsers.1.id', $pendingBob->id)
+            );
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get('/admin?status=bogus')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/index', false)
+                ->where('filters.status', 'all')
+                ->has('recentUsers', 4)
+                ->where('recentUsers.0.id', $activeEarlier->id)
+                ->where('recentUsers.1.id', $pendingAlice->id)
+                ->where('recentUsers.2.id', $admin->id)
+                ->where('recentUsers.3.id', $pendingBob->id)
+            );
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get('/admin?status=pending&search=alice')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/index', false)
+                ->where('filters.status', 'pending')
+                ->where('filters.search', 'alice')
+                ->has('recentUsers', 1)
+                ->where('recentUsers.0.id', $pendingAlice->id)
+            );
+    }
+
+    public function test_partial_reload_for_recent_users_and_filters_skips_kpi_and_trend_queries(): void
+    {
+        $fixedNow = CarbonImmutable::parse('2026-06-15 10:00:00', 'UTC');
+        $this->travelTo($fixedNow);
+
+        $admin = User::factory()->create([
+            'name' => 'Site Admin',
+            'email' => 'admin@example.com',
+            'timezone' => 'UTC',
+        ]);
+        $admin->is_admin = true;
+        $admin->save();
+
+        $session = ['auth.password_confirmed_at' => $fixedNow->getTimestamp()];
+
+        $initialResponse = $this->actingAs($admin)
+            ->withSession($session)
+            ->get('/admin')
+            ->assertOk();
+
+        $inertiaVersion = (string) ($initialResponse->viewData('page')['version'] ?? '');
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $response = $this->actingAs($admin)
+            ->withSession($session)
+            ->withHeaders([
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $inertiaVersion,
+                'X-Inertia-Partial-Component' => 'admin/index',
+                'X-Inertia-Partial-Data' => 'recentUsers,filters',
+            ])
+            ->get('/admin?status=all');
+
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        $response->assertOk()
+            ->assertJsonPath('component', 'admin/index')
+            ->assertJsonMissingPath('props.kpis')
+            ->assertJsonMissingPath('props.trend')
+            ->assertJsonCount(1, 'props.recentUsers')
+            ->assertJsonPath('props.filters.status', 'all');
+
+        $this->assertFalse(
+            $queries->contains(fn (string $sql): bool => stripos($sql, 'count(') !== false),
+            'Expected KPI aggregate count queries to be skipped on partial reload.'
+        );
+        $this->assertCount(1, $queries);
     }
 
     public function test_recent_users_search_filters_and_escapes_wildcards(): void
