@@ -44,14 +44,16 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
     const { auth, hub } = usePage<SharedData>().props;
     const currentCurrency = auth.user.currency_code ?? hub.finance.default_currency;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful, isDirty } = useForm({
+    const { data, setData, patch, reset, errors, processing, recentlySuccessful, isDirty } = useForm({
         name: auth.user.name,
         email: auth.user.email,
+        current_password: '',
         currency_code: currentCurrency,
         convert_existing_amounts: true as boolean,
         daily_digest_enabled: auth.user.daily_digest_enabled ?? true,
     });
 
+    const emailChanged = data.email.trim().toLowerCase() !== auth.user.email.trim().toLowerCase();
     const currencyChanged = data.currency_code !== currentCurrency;
     const previewRate = currencyChanged ? (currencyRates?.rates?.[data.currency_code] ?? null) : null;
 
@@ -60,6 +62,7 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
 
         patch(route('profile.update'), {
             preserveScroll: true,
+            onSuccess: () => reset('current_password'),
         });
     };
 
@@ -112,6 +115,26 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
                                     <InputError message={errors.email} />
                                 </div>
                             </div>
+
+                            {emailChanged && (
+                                <div className="surface-tile min-w-0 space-y-1.5 rounded-2xl p-4">
+                                    <Label htmlFor="current_password">Current password</Label>
+                                    <p className="text-muted-foreground text-xs leading-relaxed">
+                                        Confirm your password to change your email address.
+                                    </p>
+                                    <Input
+                                        id="current_password"
+                                        type="password"
+                                        className="block w-full sm:max-w-sm"
+                                        value={data.current_password}
+                                        onChange={(e) => setData('current_password', e.target.value)}
+                                        required
+                                        autoComplete="current-password"
+                                        placeholder="Current password"
+                                    />
+                                    <InputError message={errors.current_password} />
+                                </div>
+                            )}
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
                                 <div className="surface-tile flex items-start gap-2.5 rounded-2xl px-4 py-3 text-xs">

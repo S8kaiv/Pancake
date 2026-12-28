@@ -3,6 +3,26 @@
 return [
     'support_email' => env('SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
 
+    'trusted_proxies' => (static function (): array {
+        $defaults = [
+            '127.0.0.1',
+            '::1',
+            '10.0.0.0/8',
+            '100.64.0.0/10',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+            'fc00::/7',
+        ];
+
+        $raw = trim((string) env('TRUSTED_PROXIES', ''));
+        $proxies = array_values(array_filter(
+            array_map('trim', explode(',', $raw)),
+            static fn (string $proxy): bool => $proxy !== '' && $proxy !== '*',
+        ));
+
+        return $proxies !== [] ? $proxies : $defaults;
+    })(),
+
     'colors' => [
         '#6366f1',
         '#0ea5e9',

@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -66,6 +67,54 @@ class PasswordResetTest extends TestCase
             $response
                 ->assertSessionHasNoErrors()
                 ->assertRedirect(route('login'));
+
+            return true;
+        });
+    }
+
+    public function test_password_reset_deletes_existing_database_sessions_for_user()
+    {
+        Notification::fake();
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->create(['remember_token' => 'old-remember-token']);
+        $otherUser = User::factory()->create();
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'existing-user-session',
+                'user_id' => $user->id,
+                'payload' => '',
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => 'other-user-session',
+                'user_id' => $otherUser->id,
+                'payload' => '',
+                'last_activity' => now()->timestamp,
+            ],
+        ]);
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $otherUser) {
+            $response = $this->post('/reset-password', [
+                'token' => $notification->token,
+                'email' => $user->email,
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+            $response
+                ->assertSessionHasNoErrors()
+                ->assertRedirect(route('login'));
+
+            $this->assertNotSame('old-remember-token', $user->refresh()->remember_token);
+            $this->assertDatabaseMissing('sessions', ['id' => 'existing-user-session']);
+            $this->assertDatabaseHas('sessions', [
+                'id' => 'other-user-session',
+                'user_id' => $otherUser->id,
+            ]);
 
             return true;
         });

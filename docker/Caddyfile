@@ -7,6 +7,13 @@
 :{$PORT:8080} {
     root * /app/public
     encode zstd br gzip
+    header {
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    }
     header /sw.js Cache-Control "no-cache"
     php_server
 }

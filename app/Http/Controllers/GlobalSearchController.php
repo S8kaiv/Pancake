@@ -10,7 +10,7 @@ class GlobalSearchController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $q = trim($request->string('q')->toString());
+        $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
 
         if (mb_strlen($q) < 1) {
             return response()->json(['groups' => []]);

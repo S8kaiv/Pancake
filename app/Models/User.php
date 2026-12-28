@@ -49,6 +49,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'onboarded_at' => 'datetime',
+            'is_admin' => 'boolean',
             'password' => 'hashed',
             'daily_digest_enabled' => 'boolean',
             'last_digest_sent_on' => 'date',
@@ -58,6 +59,11 @@ class User extends Authenticatable
             'longest_streak' => 'integer',
             'last_activity_date' => 'date',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_admin;
     }
 
     public function localTimezone(): string

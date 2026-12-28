@@ -3,10 +3,13 @@
 namespace App\Http\Middleware;
 
 use App\Services\ReminderService;
+use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -18,6 +21,13 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        Inertia::encryptHistory();
+
+        return parent::handle($request, $next);
+    }
 
     /**
      * Determines the current asset version.
@@ -60,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                     ]),
                     'currency_code' => $request->user()->currency_code ?: config('hub.finance.default_currency'),
                 ] : null,
+                ...($request->user()?->isAdmin() ? ['is_admin' => true] : []),
             ],
             'notifications' => fn () => $this->shareNotifications($request),
             'hub' => fn () => [

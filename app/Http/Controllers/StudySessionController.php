@@ -29,7 +29,7 @@ class StudySessionController extends Controller
         $filters = [
             'status' => $request->string('status')->toString(),
             'subject_id' => $request->string('subject_id')->toString(),
-            'search' => trim($request->string('search')->toString()),
+            'search' => mb_substr(trim($request->string('search')->toString()), 0, 100),
         ];
 
         $query = $user->studySessions()->with(['subject:id,name,color', 'assignment:id,title']);

@@ -37,6 +37,7 @@ class ProfileUpdateTest extends TestCase
             ->patch('/settings/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'current_password' => 'password',
             ]);
 
         $response
@@ -48,6 +49,46 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_changing_email_requires_current_password_but_name_update_does_not()
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from('/settings/profile')
+            ->patch('/settings/profile', [
+                'name' => 'Test User',
+                'email' => 'new@example.com',
+            ])
+            ->assertSessionHasErrors('current_password')
+            ->assertRedirect('/settings/profile');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+
+        $this->actingAs($user)
+            ->from('/settings/profile')
+            ->patch('/settings/profile', [
+                'name' => 'Test User',
+                'email' => 'new@example.com',
+                'current_password' => 'wrong-password',
+            ])
+            ->assertSessionHasErrors('current_password')
+            ->assertRedirect('/settings/profile');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => 'Renamed User',
+                'email' => $originalEmail,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings/profile');
+
+        $this->assertSame('Renamed User', $user->fresh()->name);
+        $this->assertSame($originalEmail, $user->fresh()->email);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
@@ -242,6 +283,47 @@ class ProfileUpdateTest extends TestCase
                 'convert_existing_amounts' => true,
             ])
             ->assertSessionHasNoErrors();
+
+        $this->assertSame('USD', $user->fresh()->currency_code);
+        $this->assertSame((int) round(10_000 * round(1.0 / 58.0, 6)), $account->fresh()->initial_balance_cents);
+    }
+
+    public function test_changing_currency_rejects_extreme_or_non_positive_live_exchange_rates()
+    {
+        Cache::flush();
+        config(['hub.finance.live_exchange_rates' => true]);
+
+        Http::fake([
+            'https://api.frankfurter.dev/*' => Http::response([
+                'amount' => 1.0,
+                'base' => 'PHP',
+                'date' => '2026-12-25',
+                'rates' => [
+                    'USD' => 1e30,
+                    'EUR' => 0,
+                ],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create(['currency_code' => 'PHP']);
+
+        $account = FinanceAccount::create([
+            'user_id' => $user->id,
+            'name' => 'Maya',
+            'kind' => FinanceAccountKind::Ewallet,
+            'color' => '#8b5cf6',
+            'initial_balance_cents' => 10_000,
+        ]);
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'currency_code' => 'USD',
+                'convert_existing_amounts' => true,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings/profile');
 
         $this->assertSame('USD', $user->fresh()->currency_code);
         $this->assertSame((int) round(10_000 * round(1.0 / 58.0, 6)), $account->fresh()->initial_balance_cents);

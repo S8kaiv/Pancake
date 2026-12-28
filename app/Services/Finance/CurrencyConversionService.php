@@ -189,8 +189,11 @@ class CurrencyConversionService
             $rates = [$base => 1.0];
             foreach ($targets as $code) {
                 $val = $payload['rates'][$code] ?? null;
-                if (is_numeric($val) && (float) $val > 0) {
-                    $rates[$code] = (float) $val;
+                if (is_numeric($val)) {
+                    $rate = (float) $val;
+                    if (is_finite($rate) && $rate > 0 && $rate <= 1_000_000) {
+                        $rates[$code] = $rate;
+                    }
                 }
             }
 

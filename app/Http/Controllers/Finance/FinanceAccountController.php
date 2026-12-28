@@ -67,7 +67,7 @@ class FinanceAccountController extends Controller
         $targetCents = FinanceTransaction::toCents($request->validated()['balance']);
 
         DB::transaction(function () use ($request, $account, $targetCents): void {
-            $locked = FinanceAccount::query()->lockForUpdate()->findOrFail($account->id);
+            $locked = $request->user()->financeAccounts()->lockForUpdate()->findOrFail($account->id);
             $currentLiveCents = $locked->computeLiveBalanceCents();
             $delta = $targetCents - $currentLiveCents;
 

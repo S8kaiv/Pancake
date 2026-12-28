@@ -29,7 +29,7 @@ class TaskController extends Controller
         $filters = [
             'view' => $view,
             'subject_id' => $request->string('subject_id')->toString(),
-            'search' => trim($request->string('search')->toString()),
+            'search' => mb_substr(trim($request->string('search')->toString()), 0, 100),
         ];
 
         $consistencyDays = (int) config('hub.habits.consistency_days');
