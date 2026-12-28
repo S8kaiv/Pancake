@@ -400,14 +400,20 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                         <p className="eyebrow-mono text-muted-foreground">Learn</p>
                         <h1 className="mt-0.5 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Notes</h1>
                     </div>
-                    <Button type="button" size="sm" className="h-9 shrink-0 rounded-full px-4 text-xs" onClick={openCreateModal}>
+                    <Button
+                        type="button"
+                        size="sm"
+                        data-tour="notes-new"
+                        className="h-9 shrink-0 rounded-full px-4 text-xs"
+                        onClick={openCreateModal}
+                    >
                         <Plus className="size-3.5" />
                         New note
                     </Button>
                 </header>
 
                 {/* 2. Directly-on-canvas Search + Folder Chips (no outer card wrapper!) */}
-                <div className="space-y-3">
+                <div data-tour="notes-filter" className="space-y-3">
                     <SearchInput
                         value={searchInput}
                         onValueChange={handleSearchChange}

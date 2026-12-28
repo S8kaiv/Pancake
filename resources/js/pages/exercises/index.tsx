@@ -360,7 +360,13 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                         <h1 className="mt-1 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Practice</h1>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                        <Button type="button" size="sm" className="h-9 rounded-full px-3.5 text-xs sm:px-4" onClick={() => startSmartPractice()}>
+                        <Button
+                            type="button"
+                            size="sm"
+                            data-tour="exercises-smart"
+                            className="h-9 rounded-full px-3.5 text-xs sm:px-4"
+                            onClick={() => startSmartPractice()}
+                        >
                             <Zap className="size-3.5" />
                             <span className="sm:hidden">Smart</span>
                             <span className="hidden sm:inline">Smart practice</span>
@@ -382,7 +388,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                 {/* Main 12-col Hierarchy: Primary Study Stage (8 cols) + Hero Snapshot & Subject Decks Rail (4 cols) */}
                 <div className="grid items-start gap-5 lg:grid-cols-12">
                     {/* LEFT: Active Deck Stage */}
-                    <div className="min-w-0 space-y-4 lg:col-span-8">
+                    <div data-tour="exercises-deck" className="min-w-0 space-y-4 lg:col-span-8">
                         <div className="flex flex-wrap items-center justify-between gap-2.5">
                             <div className="surface-track inline-flex gap-1 rounded-full p-1">
                                 <button
@@ -770,7 +776,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
 
                     {/* RIGHT: Hero Deck Snapshot & Subject Decks Rail */}
                     <div className="min-w-0 space-y-4 lg:col-span-4">
-                        <section className="hero-material overflow-hidden rounded-[24px]">
+                        <section data-tour="exercises-snapshot" className="hero-material overflow-hidden rounded-[24px]">
                             <div className="p-5 sm:p-6">
                                 <span className="eyebrow-mono opacity-75">{avgAccuracy !== null ? 'Session recall' : 'Deck snapshot'}</span>
                                 <div className="mt-1.5 flex items-baseline gap-2">

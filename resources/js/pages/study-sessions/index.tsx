@@ -628,6 +628,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                         type="button"
                         size="sm"
                         variant="secondary"
+                        data-tour="study-plan"
                         className="h-9 shrink-0 rounded-full px-3.5 text-xs sm:px-4"
                         onClick={() => setPlanModalOpen(true)}
                     >
@@ -637,10 +638,11 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                 </header>
 
                 {/* 2. Hero Focus Stage — either Live Timer OR 1-tap Motivating Focus Launcher */}
-                {activeTimer ? (
-                    <FocusTimerCard timer={activeTimer} onUpdate={setActiveTimer} />
-                ) : (
-                    <section ref={launcherRef} aria-label="Focus launcher" className="hero-material overflow-hidden rounded-[24px]">
+                <div data-tour="study-stage">
+                    {activeTimer ? (
+                        <FocusTimerCard timer={activeTimer} onUpdate={setActiveTimer} />
+                    ) : (
+                        <section ref={launcherRef} aria-label="Focus launcher" className="hero-material overflow-hidden rounded-[24px]">
                         <div className="p-5 sm:px-6 sm:py-5">
                             {nextPlanned ? (
                                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -852,14 +854,15 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                 </p>
                             </div>
                         </div>
-                    </section>
-                )}
+                        </section>
+                    )}
+                </div>
 
                 {/* 3. Main Content Grid: Clean Timeline/Log + Compact Quick-Start Ideas */}
                 <div className={cn('grid items-start gap-5', secondarySuggestions.length > 0 && 'lg:grid-cols-12')}>
                     {/* Secondary Quick-Start Suggestions — lightweight rows directly on canvas (no card-in-card!) */}
                     {secondarySuggestions.length > 0 && (
-                        <section aria-label="More focus ideas" className="space-y-2.5 lg:order-2 lg:col-span-5">
+                        <section data-tour="study-ideas" aria-label="More focus ideas" className="space-y-2.5 lg:order-2 lg:col-span-5">
                             <div className="flex items-center justify-between px-0.5">
                                 <h2 className="eyebrow-mono text-muted-foreground">More focus ideas</h2>
                                 <span className="text-muted-foreground/75 tabular-num text-xs">{fmt(secondarySuggestions.length)}</span>

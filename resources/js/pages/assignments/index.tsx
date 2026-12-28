@@ -803,7 +803,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
 
                 {/* Master-Detail Split on Desktop (7 + 5), Calm Agenda + Bottom Sheet on Mobile */}
                 <div className="grid items-start gap-5 lg:grid-cols-12">
-                    <Card className="min-w-0 lg:col-span-7">
+                    <Card data-tour="assignments-list" className="min-w-0 lg:col-span-7">
                         <CardHeader className="space-y-3 pb-4">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
@@ -819,6 +819,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                 <Button
                                     type="button"
                                     size="sm"
+                                    data-tour="assignments-new"
                                     className="h-8 shrink-0 rounded-full px-3.5 text-xs"
                                     onClick={() => setCreateModalOpen(true)}
                                 >
@@ -971,7 +972,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                     </Card>
 
                     {/* Desktop Live Inspector Rail */}
-                    <aside className="hidden lg:sticky lg:top-6 lg:col-span-5 lg:block">
+                    <aside data-tour="assignments-inspector" className="hidden lg:sticky lg:top-6 lg:col-span-5 lg:block">
                         <Card>
                             <CardHeader className="pb-3">
                                 <p className="eyebrow-mono text-muted-foreground">Inspector</p>

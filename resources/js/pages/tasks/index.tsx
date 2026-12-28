@@ -291,7 +291,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                 </header>
 
                 {/* Unified Spotlight-style Quick Capture Composer (matches Today & Money Quick Log) */}
-                <Card>
+                <Card data-tour="tasks-capture">
                     <CardContent className="space-y-3 p-5 sm:p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -510,7 +510,12 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                         </CollapsibleReveal>
 
                         {/* Horizontally scrollable 1-tap view tabs */}
-                        <div className="no-scrollbar -mx-5 flex items-center gap-1.5 overflow-x-auto px-5 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Action views">
+                        <div
+                            data-tour="tasks-views"
+                            className="no-scrollbar -mx-5 flex items-center gap-1.5 overflow-x-auto px-5 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0"
+                            role="tablist"
+                            aria-label="Action views"
+                        >
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
                                 const active = activeView === tab.id;

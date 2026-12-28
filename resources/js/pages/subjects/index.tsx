@@ -224,7 +224,13 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                 {showArchived ? 'Hide archived' : `Archived (${fmt(archivedCount)})`}
                             </Button>
                         )}
-                        <Button type="button" size="sm" className="h-9 rounded-full px-3.5 text-xs sm:px-4" onClick={() => setCreateModalOpen(true)}>
+                        <Button
+                            type="button"
+                            size="sm"
+                            data-tour="subjects-add"
+                            className="h-9 rounded-full px-3.5 text-xs sm:px-4"
+                            onClick={() => setCreateModalOpen(true)}
+                        >
                             <Plus className="size-3.5" />
                             <span className="sm:hidden">New</span>
                             <span className="hidden sm:inline">Add subject</span>
@@ -253,7 +259,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                 ) : (
                     <>
                         {/* Full-bleed horizontal snap carousel — mirrors Money's Wallets & Bank Accounts */}
-                        <section aria-label="Your subjects" className="space-y-3">
+                        <section data-tour="subjects-deck" aria-label="Your subjects" className="space-y-3">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-baseline gap-2">
                                     <h2 className="eyebrow-mono text-muted-foreground">Your subjects</h2>
