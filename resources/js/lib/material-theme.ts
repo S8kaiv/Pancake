@@ -46,46 +46,46 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
             'radial-gradient(circle at 25% 75%, #D65A6A, transparent 60%), radial-gradient(circle at 78% 20%, #FFDF8C, transparent 55%), linear-gradient(135deg, #FFF6E6, #F2A7B0)',
     },
     {
-        id: 'meadow',
-        name: 'Meadow',
-        seed: '#8BC34A',
+        id: 'peach-marmalade',
+        name: 'Peach Marmalade',
+        seed: '#D97852',
         gradient:
-            'radial-gradient(circle at 25% 75%, #4E9F3D, transparent 60%), radial-gradient(circle at 75% 20%, #DDF08E, transparent 55%), linear-gradient(135deg, #EEF7CF, #8FC243)',
+            'radial-gradient(circle at 25% 75%, #D97852, transparent 60%), radial-gradient(circle at 78% 20%, #FFE4A3, transparent 55%), linear-gradient(135deg, #FFF6EB, #F5B89E)',
     },
     {
-        id: 'dusk',
-        name: 'Dusk',
-        seed: '#DA7A6F',
+        id: 'maple-butter',
+        name: 'Maple Butter',
+        seed: '#C7923E',
         gradient:
-            'radial-gradient(circle at 80% 80%, #FF9E6B, transparent 55%), radial-gradient(circle at 20% 30%, #7A3FA8, transparent 55%), linear-gradient(135deg, #2B1B4A, #E0607E)',
+            'radial-gradient(circle at 25% 75%, #C7923E, transparent 60%), radial-gradient(circle at 78% 20%, #FFF0B3, transparent 55%), linear-gradient(135deg, #FFF8EC, #ECC98F)',
     },
     {
-        id: 'ocean',
-        name: 'Ocean',
-        seed: '#1C8EC4',
+        id: 'matcha-latte',
+        name: 'Matcha Latte',
+        seed: '#5F8D5B',
         gradient:
-            'radial-gradient(circle at 70% 70%, #3FC1E0, transparent 55%), radial-gradient(circle at 20% 20%, #0B3D66, transparent 55%), linear-gradient(135deg, #03203A, #1C6EA4)',
+            'radial-gradient(circle at 25% 75%, #5F8D5B, transparent 60%), radial-gradient(circle at 78% 20%, #E7F0C3, transparent 55%), linear-gradient(135deg, #F7FAF0, #B8D6AE)',
     },
     {
-        id: 'ember',
-        name: 'Ember',
-        seed: '#E66324',
+        id: 'mint-gelato',
+        name: 'Mint Gelato',
+        seed: '#4F9894',
         gradient:
-            'radial-gradient(circle at 70% 60%, #FF8A3D, transparent 55%), radial-gradient(circle at 20% 80%, #7A1F0A, transparent 55%), linear-gradient(135deg, #2A0E06, #C2410C)',
+            'radial-gradient(circle at 25% 75%, #4F9894, transparent 60%), radial-gradient(circle at 78% 20%, #D9F5EC, transparent 55%), linear-gradient(135deg, #F2FAF8, #A5DAD4)',
     },
     {
-        id: 'sakura',
-        name: 'Sakura',
-        seed: '#E07A9B',
+        id: 'blueberry-compote',
+        name: 'Blueberry Compote',
+        seed: '#5B73B8',
         gradient:
-            'radial-gradient(circle at 30% 70%, #E06C8F, transparent 50%), radial-gradient(circle at 85% 85%, #C9A2D8, transparent 45%), linear-gradient(135deg, #FCE8EE, #F4A7BB)',
+            'radial-gradient(circle at 25% 75%, #5B73B8, transparent 60%), radial-gradient(circle at 78% 20%, #E3D9FF, transparent 55%), linear-gradient(135deg, #F4F5FC, #B2C0EB)',
     },
     {
-        id: 'slate',
-        name: 'Slate',
-        seed: '#6E7A8A',
+        id: 'taro-milk',
+        name: 'Taro Milk',
+        seed: '#8D68A8',
         gradient:
-            'radial-gradient(circle at 70% 30%, #BFC4CC, transparent 55%), radial-gradient(circle at 20% 80%, #4A4F58, transparent 55%), linear-gradient(135deg, #2A2D33, #8A8F99)',
+            'radial-gradient(circle at 25% 75%, #8D68A8, transparent 60%), radial-gradient(circle at 78% 20%, #F7DCEB, transparent 55%), linear-gradient(135deg, #FAF4FB, #CFB6E0)',
     },
 ];
 
@@ -207,22 +207,42 @@ export function buildMaterialTokens(settings: MaterialThemeSettings, isDark: boo
     const onPrimaryFixed = hexFromArgb(s.primaryPalette.tone(10));
     const tertiaryFixedDim = hexFromArgb(s.tertiaryPalette.tone(80));
 
-    const heroA = hexFromArgb(s.primaryPalette.tone(isDark ? 36 : 96));
-    const heroB = hexFromArgb(s.primaryPalette.tone(isDark ? 30 : 90));
-    const heroC = hexFromArgb(s.primaryPalette.tone(isDark ? 24 : 82));
-    const heroD = hexFromArgb(s.tertiaryPalette.tone(isDark ? 24 : 78));
+    // 60-30-10 color balance:
+    // - 60% dominant: calm, low-chroma tinted neutral backdrop (lets eyes rest; never pure white or harsh black)
+    // - 30% secondary: crisp cards, structured sidebar, nested tiles, soft secondary containers, and refined hero wash
+    // - 10% accent: Material primary CTAs, active dots, focus rings (recalibrated to luminous pastel in dark mode)
+    const calmNeutral = TonalPalette.fromHueAndChroma(
+        s.neutralPalette.hue,
+        Math.min(s.neutralPalette.chroma, isDark ? 4 : 3.5),
+    );
+
+    const balancedSecondaryContainer =
+        settings.contrast === 0 ? hexFromArgb(s.secondaryPalette.tone(isDark ? 26 : 92)) : secondaryContainer;
+
+    // Analogous directional studio lighting for .hero-material (OKLCH layered blooms, zero muddy tertiary olive/brown)
+    const baseHue = s.primaryPalette.hue;
+    const analogousHue = (baseHue + 18) % 360;
+    const isMono = s.primaryPalette.chroma < 4;
+    const heroBasePalette = TonalPalette.fromHueAndChroma(baseHue, isMono ? 0 : isDark ? 12 : 10);
+    const heroGlowPrimary = TonalPalette.fromHueAndChroma(baseHue, isMono ? 0 : 34);
+    const heroGlowAnalogous = TonalPalette.fromHueAndChroma(analogousHue, isMono ? 0 : 26);
+
+    const heroA = isDark ? hexFromArgb(heroBasePalette.tone(17)) : hexFromArgb(calmNeutral.tone(99));
+    const heroB = isDark ? hexFromArgb(calmNeutral.tone(11)) : hexFromArgb(heroBasePalette.tone(93));
+    const heroC = isDark ? hexFromArgb(heroGlowPrimary.tone(54)) : hexFromArgb(heroGlowPrimary.tone(86));
+    const heroD = isDark ? hexFromArgb(heroGlowAnalogous.tone(48)) : hexFromArgb(heroGlowAnalogous.tone(88));
 
     const warn = harmonizeSubjectColor('#FF7A2F', seedHex, isDark, settings.harmonize);
     const warnDim = harmonizeSubjectColor('#FF7A2F', seedHex, true, settings.harmonize);
     const ok = harmonizeSubjectColor('#34C759', seedHex, isDark, settings.harmonize);
 
-    // Layered surfaces (end-4 tonal elevation stack)
-    const canvas = isDark ? surface : surfaceContainer;
-    const side = surfaceLow;
-    const card = isDark ? surfaceContainer : surfaceLowest;
-    const tile = isDark ? surfaceHigh : surfaceLow;
-    const track = isDark ? surfaceHighest : surfaceHigh;
-    const emph = isDark ? surfaceHighest : inverseSurface;
+    // Layered surfaces (60% calm canvas -> 30% cards, sidebar, tiles, tracks -> 10% primary accent)
+    const canvas = isDark ? hexFromArgb(calmNeutral.tone(7)) : hexFromArgb(calmNeutral.tone(96));
+    const side = isDark ? hexFromArgb(calmNeutral.tone(10)) : hexFromArgb(calmNeutral.tone(98));
+    const card = isDark ? hexFromArgb(calmNeutral.tone(12)) : surfaceLowest;
+    const tile = isDark ? hexFromArgb(calmNeutral.tone(16)) : hexFromArgb(calmNeutral.tone(95));
+    const track = isDark ? hexFromArgb(calmNeutral.tone(21)) : hexFromArgb(calmNeutral.tone(91));
+    const emph = isDark ? hexFromArgb(calmNeutral.tone(21)) : inverseSurface;
     const emphOn = isDark ? onSurface : inverseOnSurface;
     const acc = isDark ? primary : primaryFixedDim;
     const onAcc = isDark ? onPrimary : onPrimaryFixed;
@@ -235,7 +255,7 @@ export function buildMaterialTokens(settings: MaterialThemeSettings, isDark: boo
         '--md-on-primary-container': onPrimaryContainer,
         '--md-secondary': secondary,
         '--md-on-secondary': onSecondary,
-        '--md-secondary-container': secondaryContainer,
+        '--md-secondary-container': balancedSecondaryContainer,
         '--md-on-secondary-container': onSecondaryContainer,
         '--md-tertiary': tertiary,
         '--md-on-tertiary': onTertiary,
@@ -295,15 +315,15 @@ export function buildMaterialTokens(settings: MaterialThemeSettings, isDark: boo
         '--foreground': onSurface,
         '--card': card,
         '--card-foreground': onSurface,
-        '--popover': isDark ? surfaceHigh : surfaceLowest,
+        '--popover': isDark ? tile : surfaceLowest,
         '--popover-foreground': onSurface,
         '--primary': primary,
         '--primary-foreground': onPrimary,
-        '--secondary': secondaryContainer,
+        '--secondary': balancedSecondaryContainer,
         '--secondary-foreground': onSecondaryContainer,
         '--muted': tile,
         '--muted-foreground': onSurfaceVariant,
-        '--accent': secondaryContainer,
+        '--accent': balancedSecondaryContainer,
         '--accent-foreground': onSecondaryContainer,
         '--destructive': error,
         '--destructive-foreground': onError,
@@ -323,7 +343,7 @@ export function buildMaterialTokens(settings: MaterialThemeSettings, isDark: boo
         '--sidebar-foreground': onSurfaceVariant,
         '--sidebar-primary': primary,
         '--sidebar-primary-foreground': onPrimary,
-        '--sidebar-accent': secondaryContainer,
+        '--sidebar-accent': balancedSecondaryContainer,
         '--sidebar-accent-foreground': onSecondaryContainer,
         '--sidebar-border': outlineVariant,
         '--sidebar-ring': primary,
