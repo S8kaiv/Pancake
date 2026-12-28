@@ -20,17 +20,35 @@ interface LoginProps {
     canResetPassword: boolean;
 }
 
+const THROTTLE_RE = /\bin\s+(\d+)\s+seconds?\b/i;
+
+function formatCountdown(seconds: number): string {
+    if (seconds < 60) {
+        return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+    }
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+}
+
 export default function Login({ status, canResetPassword }: LoginProps) {
     const [showPassword, setShowPassword] = useState(false);
     const [mascotMode, setMascotMode] = useState<MascotMode>('idle');
     const [errorTick, setErrorTick] = useState(0);
+    const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
+    const [lockoutRemaining, setLockoutRemaining] = useState(0);
     const passwordFocusedRef = useRef(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm<LoginForm>({
         email: '',
         password: '',
         remember: true,
     });
+
+    const clearErrorsRef = useRef(clearErrors);
+    useEffect(() => {
+        clearErrorsRef.current = clearErrors;
+    }, [clearErrors]);
 
     const hasError = Boolean(errors.email || errors.password);
     useEffect(() => {
@@ -40,12 +58,46 @@ export default function Login({ status, canResetPassword }: LoginProps) {
         }
     }, [hasError, errors.email, errors.password]);
 
+    useEffect(() => {
+        if (lockoutUntil === null) return;
+
+        const tick = () => {
+            const left = Math.max(0, Math.ceil((lockoutUntil - Date.now()) / 1000));
+            setLockoutRemaining(left);
+            if (left === 0) {
+                setLockoutUntil(null);
+                clearErrorsRef.current('email');
+            }
+        };
+
+        tick();
+        const id = window.setInterval(tick, 1000);
+        return () => window.clearInterval(id);
+    }, [lockoutUntil]);
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+        if (lockoutRemaining > 0) return;
+
         post(route('login'), {
+            onError: (errs) => {
+                const match = errs.email?.match(THROTTLE_RE);
+                if (match) {
+                    const secs = Number(match[1]);
+                    if (secs > 0) {
+                        setLockoutUntil(Date.now() + secs * 1000);
+                        setLockoutRemaining(secs);
+                    }
+                }
+            },
             onFinish: () => reset('password'),
         });
     };
+
+    const emailError =
+        lockoutRemaining > 0 && errors.email
+            ? errors.email.replace(THROTTLE_RE, `in ${formatCountdown(lockoutRemaining)}`)
+            : errors.email;
 
     const handleTogglePassword = () => {
         setShowPassword((prev) => {
@@ -100,12 +152,19 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 setMascotMode('email');
                             }}
                             onBlur={() => setMascotMode('idle')}
-                            onChange={(e) => setData('email', e.target.value)}
+                            onChange={(e) => {
+                                setData('email', e.target.value);
+                                if (lockoutUntil !== null) {
+                                    setLockoutUntil(null);
+                                    setLockoutRemaining(0);
+                                    clearErrors('email');
+                                }
+                            }}
                             placeholder="you@example.com"
                             className="bg-muted/40 h-11 rounded-2xl pl-10"
                         />
                     </div>
-                    <InputError message={errors.email} />
+                    <InputError message={emailError} className="tabular-nums" />
                 </div>
 
                 <div className="grid gap-1.5">
@@ -171,9 +230,14 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     )}
                 </div>
 
-                <Button type="submit" className="pressable mt-1.5 h-11.5 w-full rounded-full font-bold" tabIndex={4} disabled={processing}>
+                <Button
+                    type="submit"
+                    className="pressable mt-1.5 h-11.5 w-full rounded-full font-bold tabular-nums"
+                    tabIndex={4}
+                    disabled={processing || lockoutRemaining > 0}
+                >
                     {processing ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                    Sign in
+                    {lockoutRemaining > 0 ? `Try again in ${formatCountdown(lockoutRemaining)}` : 'Sign in'}
                 </Button>
 
                 <p className="text-muted-foreground pt-1 text-center text-xs">
