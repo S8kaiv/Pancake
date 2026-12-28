@@ -252,7 +252,7 @@ export function FocusTimerCard({ timer, onUpdate }: FocusTimerCardProps) {
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col items-center text-center md:items-start md:text-left">
-                    <div data-timer-part className="flex flex-col items-center md:items-start">
+                    <div data-timer-part className="flex w-full min-w-0 flex-col items-center md:items-start">
                         <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                             <span
                                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
@@ -263,17 +263,25 @@ export function FocusTimerCard({ timer, onUpdate }: FocusTimerCardProps) {
                             </span>
                             {timer.subjectName && (
                                 <span
-                                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+                                    className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
                                     style={{ backgroundColor: 'color-mix(in srgb, var(--md-emph-on) 12%, transparent)' }}
                                 >
-                                    {timer.subjectColor && <span className="size-2 rounded-full" style={{ backgroundColor: timer.subjectColor }} />}
-                                    {timer.subjectName}
+                                    {timer.subjectColor && (
+                                        <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: timer.subjectColor }} />
+                                    )}
+                                    <span className="truncate" title={timer.subjectName}>
+                                        {timer.subjectName}
+                                    </span>
                                 </span>
                             )}
                         </div>
 
-                        <h2 className="mt-3 text-xl font-semibold tracking-[-0.025em] sm:text-2xl">{timer.title}</h2>
-                        {timer.notes && <p className="mt-1 max-w-xl text-xs opacity-65">{timer.notes}</p>}
+                        <h2 className="mt-3 w-full text-xl font-semibold tracking-[-0.025em] [overflow-wrap:anywhere] sm:text-2xl">{timer.title}</h2>
+                        {timer.notes && (
+                            <p className="mt-1 line-clamp-3 w-full max-w-xl text-xs [overflow-wrap:anywhere] opacity-65" title={timer.notes}>
+                                {timer.notes}
+                            </p>
+                        )}
                     </div>
 
                     <div data-timer-part className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
@@ -321,7 +329,7 @@ export function FocusTimerCard({ timer, onUpdate }: FocusTimerCardProps) {
                                 style={{ backgroundColor: 'color-mix(in srgb, var(--md-emph-on) 14%, transparent)' }}
                             >
                                 <CheckCircle2 className="size-4" />
-                                Finish &amp; claim +{xpReward} XP
+                                Finish &amp; claim +{xpReward.toLocaleString()} XP
                             </button>
                         ) : (
                             <Button type="button" size="sm" variant="secondary" onClick={dismiss}>

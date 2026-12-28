@@ -13,23 +13,34 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
     ];
 
     return (
-        <div className={cn('surface-track inline-flex gap-1 rounded-full p-1', className)} {...props}>
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    type="button"
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'pressable flex items-center rounded-full px-4 py-1.5 text-sm font-medium',
-                        appearance === value
-                            ? 'bg-[var(--md-secondary-container)] font-semibold text-[var(--md-on-secondary-container)]'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
-                >
-                    <Icon className="-ml-0.5 size-4" />
-                    <span className="ml-1.5">{label}</span>
-                </button>
-            ))}
+        <div
+            role="radiogroup"
+            aria-label="Color mode"
+            className={cn('surface-track grid w-full grid-cols-3 gap-1 rounded-full p-1 sm:inline-flex sm:w-auto', className)}
+            {...props}
+        >
+            {tabs.map(({ value, icon: Icon, label }) => {
+                const active = appearance === value;
+                return (
+                    <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        title={label}
+                        onClick={() => updateAppearance(value)}
+                        className={cn(
+                            'pressable flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] sm:px-3.5',
+                            active
+                                ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                    </button>
+                );
+            })}
         </div>
     );
 }

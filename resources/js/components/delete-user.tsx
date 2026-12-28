@@ -1,11 +1,12 @@
 import { HoldConfirmButton } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
+import { Trash2 } from 'lucide-react';
 import { type FormEventHandler, useRef } from 'react';
 
 export default function DeleteUser() {
@@ -31,33 +32,39 @@ export default function DeleteUser() {
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <p className="eyebrow-mono text-muted-foreground">Danger zone</p>
-                <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Delete account</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div
-                    className="space-y-4 rounded-2xl p-4"
-                    style={{
-                        backgroundColor: 'var(--md-error-container)',
-                        color: 'var(--md-on-error-container)',
-                    }}
-                >
-                    <div className="space-y-1">
-                        <p className="text-sm font-semibold">Permanently remove your account</p>
-                        <p className="text-xs leading-relaxed opacity-85">
-                            Deleting your account removes all tasks, subjects, notes, study sessions, and finance records. This cannot be undone.
-                        </p>
+        <Card className="border-destructive/25 overflow-hidden">
+            <CardContent className="p-5 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                        <div
+                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                            style={{
+                                backgroundColor: 'var(--md-error-container)',
+                                color: 'var(--md-on-error-container)',
+                            }}
+                            aria-hidden="true"
+                        >
+                            <Trash2 className="size-4" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                            <h2 className="text-sm font-semibold tracking-[-0.015em]">Delete account</h2>
+                            <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
+                                Permanently removes your account and all Pancake data. Cannot be undone.
+                            </p>
+                        </div>
                     </div>
 
                     <Dialog>
                         <DialogTrigger asChild>
-                            <Button variant="destructive" size="sm" className="rounded-full px-4">
+                            <Button
+                                variant="destructive"
+                                size="sm"
+                                className="pressable ml-12 shrink-0 self-start rounded-full px-4 text-xs sm:ml-0 sm:self-center"
+                            >
                                 Delete account
                             </Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                             <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
                             <DialogDescription>
                                 Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your
@@ -85,7 +92,7 @@ export default function DeleteUser() {
 
                                 <DialogFooter>
                                     <DialogClose asChild>
-                                        <Button type="button" variant="secondary" onClick={closeModal}>
+                                        <Button type="button" variant="secondary" className="pressable rounded-full" onClick={closeModal}>
                                             Cancel
                                         </Button>
                                     </DialogClose>

@@ -23,6 +23,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Notes', href: '/notes' },
 ];
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatCompactDate(iso?: string): string {
     if (!iso) return 'Just now';
     const date = new Date(iso);
@@ -33,14 +35,22 @@ function formatCompactDate(iso?: string): string {
     if (sameDay) {
         return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
     }
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+    const showYear = date.getFullYear() !== now.getFullYear();
+    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', ...(showYear ? { year: 'numeric' } : {}) }).format(date);
 }
 
 function formatFullTimestamp(iso?: string): string {
     if (!iso) return 'Just now';
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return 'Just now';
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
+    const showYear = date.getFullYear() !== new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        ...(showYear ? { year: 'numeric' } : {}),
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(date);
 }
 
 function previewPlainText(content: string): string {
@@ -258,7 +268,9 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             {note.subject && tone ? (
                                 <>
                                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: tone.color }} />
-                                    <span className="text-muted-foreground truncate font-medium">{note.subject.name}</span>
+                                    <span className="text-muted-foreground truncate font-medium" title={note.subject.name}>
+                                        {note.subject.name}
+                                    </span>
                                 </>
                             ) : (
                                 <span className="text-muted-foreground/75 font-medium">General</span>
@@ -271,13 +283,15 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                     </div>
 
                     {/* Crisp editorial title */}
-                    <h3 className="line-clamp-1 text-[15px] leading-snug font-semibold tracking-[-0.015em]">{note.title}</h3>
+                    <h3 className="line-clamp-1 text-[15px] leading-snug font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]" title={note.title}>
+                        {note.title}
+                    </h3>
 
                     {/* Key takeaway or clean 2-line preview */}
                     {note.summary ? (
-                        <p className="text-foreground/80 line-clamp-2 text-xs leading-relaxed">{note.summary}</p>
+                        <p className="text-foreground/80 line-clamp-2 text-xs leading-relaxed [overflow-wrap:anywhere]">{note.summary}</p>
                     ) : (
-                        <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">{snippet}</p>
+                        <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed [overflow-wrap:anywhere]">{snippet}</p>
                     )}
                 </button>
             </li>
@@ -294,11 +308,13 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                     <div className="flex flex-wrap items-center gap-1.5">
                         {note.subject && tone && (
                             <span
-                                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                                className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                                 style={{ backgroundColor: tone.container, color: tone.onContainer }}
                             >
-                                <span className="size-1.5 rounded-full" style={{ backgroundColor: tone.color }} />
-                                {note.subject.name}
+                                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: tone.color }} />
+                                <span className="truncate" title={note.subject.name}>
+                                    {note.subject.name}
+                                </span>
                             </span>
                         )}
                         <span className="text-muted-foreground tabular-num text-xs">Updated {formatFullTimestamp(note.updated_at)}</span>
@@ -343,14 +359,14 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
 
                 {/* Editorial document body */}
                 <div className={cn('space-y-4', inModal ? 'max-h-[52dvh] overflow-y-auto overscroll-contain pr-1' : 'flex-1')}>
-                    <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] sm:text-2xl">{note.title}</h2>
+                    <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] [overflow-wrap:anywhere] sm:text-2xl">{note.title}</h2>
 
                     {note.summary && (
                         <div className="surface-tile flex items-start gap-2.5 rounded-2xl border-l-2 border-primary px-4 py-3 text-xs leading-relaxed sm:text-sm">
                             <Lightbulb className="text-primary mt-0.5 size-4 shrink-0" />
-                            <div>
+                            <div className="min-w-0 flex-1">
                                 <span className="eyebrow-mono text-muted-foreground block text-[10px]">Key takeaway</span>
-                                <p className="mt-0.5 font-medium">{note.summary}</p>
+                                <p className="mt-0.5 font-medium [overflow-wrap:anywhere]">{note.summary}</p>
                             </div>
                         </div>
                     )}
@@ -380,10 +396,10 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
             <Head title="Notes" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* 1. Compact single-row page header */}
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <p className="eyebrow-mono text-muted-foreground">Learn</p>
-                        <h1 className="mt-0.5 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Notes</h1>
+                        <h1 className="mt-0.5 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Notes</h1>
                     </div>
                     <Button type="button" size="sm" className="h-9 shrink-0 rounded-full px-4 text-xs" onClick={openCreateModal}>
                         <Plus className="size-3.5" />
@@ -398,7 +414,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                         onValueChange={handleSearchChange}
                         placeholder="Search notes & takeaways…"
                         aria-label="Search notes"
-                        className="h-10"
+                        containerClassName="h-10"
                     />
 
                     <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:px-0">
@@ -438,14 +454,16 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                                     type="button"
                                     onClick={() => applyFilters({ subject_id: active ? '' : String(subject.id) })}
                                     className={cn(
-                                        'pressable inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold',
+                                        'pressable inline-flex max-w-[200px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold',
                                         active
                                             ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
                                             : 'surface-tile text-muted-foreground hover:text-foreground',
                                     )}
                                 >
                                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: tone.color }} />
-                                    {subject.name}
+                                    <span className="truncate" title={subject.name}>
+                                        {subject.name}
+                                    </span>
                                 </button>
                             );
                         })}
@@ -495,14 +513,14 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                 ) : (
                     <div className="grid items-start gap-5 lg:grid-cols-12">
                         {/* Left Note List (full width on mobile, 4-col rail on desktop) */}
-                        <div className="space-y-5 lg:col-span-5">
+                        <div className="min-w-0 space-y-5 lg:col-span-5">
                             {noteGroups.map((group) => (
                                 <section key={group.key} className="space-y-2.5">
                                     {group.label && (
                                         <div className="flex items-center gap-2 px-1">
                                             <h2 className="eyebrow-mono text-muted-foreground">{group.label}</h2>
                                             <span className="text-muted-foreground/70 tabular-num text-[11px] font-semibold">
-                                                {group.items.length}
+                                                {fmt(group.items.length)}
                                             </span>
                                         </div>
                                     )}
@@ -512,8 +530,8 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                         </div>
 
                         {/* Desktop Live Reader Pane */}
-                        <aside className="hidden lg:sticky lg:top-6 lg:col-span-7 lg:block">
-                            <Card className="min-h-[460px]">
+                        <aside className="hidden min-w-0 lg:sticky lg:top-6 lg:col-span-7 lg:block">
+                            <Card className="min-h-[460px] min-w-0">
                                 <CardContent className="p-6">
                                     {selectedNote ? (
                                         renderReaderContent(selectedNote, false)
@@ -529,7 +547,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
 
             {/* Mobile Distraction-Free Reader Sheet */}
             <Dialog open={mobileViewingNote !== null} onOpenChange={(open) => !open && setMobileViewingNoteId(null)}>
-                <DialogContent className="max-h-[88dvh] sm:max-w-2xl">
+                <DialogContent className="max-h-[88dvh] min-w-0 overflow-hidden sm:max-w-2xl">
                     <DialogHeader className="sr-only">
                         <DialogTitle>{mobileViewingNote?.title ?? 'Note'}</DialogTitle>
                         <DialogDescription>Read, pin, edit, or quiz yourself on this note.</DialogDescription>
@@ -548,7 +566,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
 
                     <form onSubmit={handleCreate} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="space-y-2 sm:col-span-2">
+                            <div className="min-w-0 space-y-2 sm:col-span-2">
                                 <Label htmlFor="note-title">Title</Label>
                                 <Input
                                     id="note-title"
@@ -561,7 +579,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                                 <InputError message={createForm.errors.title} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="note-subject">Subject</Label>
                                 <Select
                                     value={createForm.data.subject_id || 'none'}
@@ -587,7 +605,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="note-summary">Key takeaway (optional)</Label>
                                 <span className="text-muted-foreground tabular-num text-xs">
-                                    {createForm.data.summary.length}/{summaryMax}
+                                    {fmt(createForm.data.summary.length)}/{fmt(summaryMax)}
                                 </span>
                             </div>
                             <Input
@@ -624,7 +642,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="note-content">Note details</Label>
                                 <span className="text-muted-foreground tabular-num text-xs">
-                                    {createForm.data.content.length}/{contentMax}
+                                    {fmt(createForm.data.content.length)}/{fmt(contentMax)}
                                 </span>
                             </div>
 
@@ -672,7 +690,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
 
                     <form onSubmit={handleUpdate} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="space-y-2 sm:col-span-2">
+                            <div className="min-w-0 space-y-2 sm:col-span-2">
                                 <Label htmlFor="edit-note-title">Title</Label>
                                 <Input
                                     id="edit-note-title"
@@ -684,7 +702,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                                 <InputError message={editForm.errors.title} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-note-subject">Subject</Label>
                                 <Select
                                     value={editForm.data.subject_id || 'none'}
@@ -710,7 +728,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="edit-note-summary">Key takeaway (optional)</Label>
                                 <span className="text-muted-foreground tabular-num text-xs">
-                                    {editForm.data.summary.length}/{summaryMax}
+                                    {fmt(editForm.data.summary.length)}/{fmt(summaryMax)}
                                 </span>
                             </div>
                             <Input
@@ -727,7 +745,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="edit-note-content">Note details</Label>
                                 <span className="text-muted-foreground tabular-num text-xs">
-                                    {editForm.data.content.length}/{contentMax}
+                                    {fmt(editForm.data.content.length)}/{fmt(contentMax)}
                                 </span>
                             </div>
 
@@ -752,7 +770,7 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
                             </Label>
                         </div>
 
-                        <DialogFooter className="gap-2 sm:justify-between">
+                        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
                             {editingNote && (
                                 <Button
                                     type="button"

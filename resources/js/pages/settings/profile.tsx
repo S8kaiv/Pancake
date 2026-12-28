@@ -1,7 +1,7 @@
 import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Download, LifeBuoy } from 'lucide-react';
+import { AlertCircle, ArrowRightLeft, Check, Coins, Download, LifeBuoy, Mail } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -35,16 +35,16 @@ interface ProfileProps {
 }
 
 function formatRate(rate: number): string {
-    if (rate >= 10) return rate.toFixed(2);
-    if (rate >= 1) return rate.toFixed(3);
-    return rate.toFixed(4);
+    if (rate >= 10) return rate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (rate >= 1) return rate.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    return rate.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 }
 
 export default function Profile({ mustVerifyEmail, status, currencyRates, hasFinanceRecords = false }: ProfileProps) {
     const { auth, hub } = usePage<SharedData>().props;
     const currentCurrency = auth.user.currency_code ?? hub.finance.default_currency;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
+    const { data, setData, patch, errors, processing, recentlySuccessful, isDirty } = useForm({
         name: auth.user.name,
         email: auth.user.email,
         currency_code: currentCurrency,
@@ -68,198 +68,309 @@ export default function Profile({ mustVerifyEmail, status, currencyRates, hasFin
             <Head title="Profile settings" />
 
             <SettingsLayout>
-                <Card>
-                    <CardHeader className="pb-3">
-                        <p className="eyebrow-mono text-muted-foreground">Profile</p>
-                        <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Personal information</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={submit} className="max-w-xl space-y-5">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                <form onSubmit={submit} className="space-y-5">
+                    <Card>
+                        <CardHeader className="pb-4">
+                            <p className="eyebrow-mono text-muted-foreground">Profile</p>
+                            <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Personal information</CardTitle>
+                            <CardDescription className="text-xs">How your name and email appear across Pancake.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="min-w-0 space-y-1.5">
+                                    <Label htmlFor="name">Name</Label>
 
-                                <Input
-                                    id="name"
-                                    className="block w-full"
-                                    value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
-                                    required
-                                    autoComplete="name"
-                                    placeholder="Full name"
-                                />
+                                    <Input
+                                        id="name"
+                                        className="block w-full"
+                                        value={data.name}
+                                        onChange={(e) => setData('name', e.target.value)}
+                                        required
+                                        maxLength={255}
+                                        autoComplete="name"
+                                        placeholder="Full name"
+                                    />
 
-                                <InputError message={errors.name} />
-                            </div>
+                                    <InputError message={errors.name} />
+                                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <div className="min-w-0 space-y-1.5">
+                                    <Label htmlFor="email">Email address</Label>
 
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    className="block w-full"
-                                    value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
-                                    required
-                                    autoComplete="username"
-                                    placeholder="Email address"
-                                />
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        className="block w-full"
+                                        value={data.email}
+                                        onChange={(e) => setData('email', e.target.value)}
+                                        required
+                                        maxLength={255}
+                                        autoComplete="username"
+                                        placeholder="Email address"
+                                    />
 
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="currency-code">Preferred currency</Label>
-                                <Select value={data.currency_code} onValueChange={(value) => setData('currency_code', value)}>
-                                    <SelectTrigger id="currency-code" className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(hub.finance.currencies).map(([code, label]) => (
-                                            <SelectItem key={code} value={code}>
-                                                {label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <InputError message={errors.currency_code} />
-
-                                {currencyChanged && (
-                                    <div className="surface-tile mt-1 space-y-2.5 rounded-2xl p-3.5 text-xs">
-                                        {previewRate !== null && (
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <span className="inline-flex items-center gap-1.5 font-semibold tabular-num">
-                                                    <ArrowRightLeft className="text-primary size-3.5" />1 {currentCurrency} ≈{' '}
-                                                    {formatRate(previewRate)} {data.currency_code}
-                                                </span>
-                                                <span className="text-muted-foreground text-[11px]">
-                                                    {currencyRates?.source === 'live'
-                                                        ? `Live rate${currencyRates.as_of ? ` · ${currencyRates.as_of}` : ''}`
-                                                        : 'Estimated rate'}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {hasFinanceRecords ? (
-                                            <div className="flex items-start gap-2.5">
-                                                <Checkbox
-                                                    id="convert-existing-amounts"
-                                                    checked={data.convert_existing_amounts}
-                                                    onCheckedChange={(checked) => setData('convert_existing_amounts', checked === true)}
-                                                    className="mt-0.5"
-                                                />
-                                                <div className="space-y-0.5">
-                                                    <Label htmlFor="convert-existing-amounts" className="cursor-pointer text-xs font-semibold">
-                                                        Convert existing wallets, transactions &amp; budgets
-                                                    </Label>
-                                                    <p className="text-muted-foreground text-[11px] leading-relaxed">
-                                                        Uncheck to keep the same numbers and only switch the currency symbol.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <p className="text-muted-foreground text-[11px]">
-                                                Your Money page will display balances and budgets in {data.currency_code}.
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="surface-tile flex items-start gap-2.5 rounded-2xl p-3.5">
-                                <Checkbox
-                                    id="daily-digest-enabled"
-                                    checked={data.daily_digest_enabled}
-                                    onCheckedChange={(checked) => setData('daily_digest_enabled', checked === true)}
-                                    className="mt-0.5"
-                                />
-                                <div className="space-y-0.5">
-                                    <Label htmlFor="daily-digest-enabled" className="cursor-pointer text-xs font-semibold">
-                                        Daily reminder email
-                                    </Label>
-                                    <p className="text-muted-foreground text-[11px] leading-relaxed">
-                                        One calm morning summary when you have due assignments, tasks, or study sessions
-                                        {auth.user.timezone ? ` (${auth.user.timezone})` : ''}.
-                                    </p>
+                                    <InputError message={errors.email} />
                                 </div>
                             </div>
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
-                                <div className="surface-tile space-y-1.5 rounded-2xl p-3.5 text-xs">
-                                    <p className="text-muted-foreground">
-                                        Your email address is unverified.{' '}
-                                        <Link
-                                            href={route('verification.send')}
-                                            method="post"
-                                            as="button"
-                                            className="text-foreground font-semibold underline underline-offset-4"
-                                        >
-                                            Re-send verification email
-                                        </Link>
-                                    </p>
-
-                                    {status === 'verification-link-sent' && (
-                                        <p className="font-medium" style={{ color: 'var(--c-ok)' }}>
-                                            A new verification link has been sent to your email address.
+                                <div className="surface-tile flex items-start gap-2.5 rounded-2xl px-4 py-3 text-xs">
+                                    <AlertCircle className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--md-tertiary)' }} />
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">
+                                            Your email address is unverified.{' '}
+                                            <Link
+                                                href={route('verification.send')}
+                                                method="post"
+                                                as="button"
+                                                className="pressable text-foreground font-semibold underline underline-offset-4"
+                                            >
+                                                Re-send verification email
+                                            </Link>
                                         </p>
-                                    )}
+
+                                        {status === 'verification-link-sent' && (
+                                            <p className="font-medium" style={{ color: 'var(--c-ok)' }}>
+                                                A new verification link has been sent to your email address.
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
                             )}
+                        </CardContent>
+                    </Card>
 
-                            <div className="flex items-center gap-3 pt-1">
-                                <Button disabled={processing} className="rounded-full px-5">
+                    <Card>
+                        <CardHeader className="pb-4">
+                            <p className="eyebrow-mono text-muted-foreground">Preferences</p>
+                            <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Regional &amp; reminders</CardTitle>
+                            <CardDescription className="text-xs">Currency display and morning focus summaries.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="divide-y divide-border/45">
+                                <div className="py-3.5 first:pt-0">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="flex min-w-0 items-start gap-3">
+                                            <div
+                                                className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                                                style={{
+                                                    backgroundColor: 'color-mix(in srgb, var(--md-primary) 14%, transparent)',
+                                                    color: 'var(--md-primary)',
+                                                }}
+                                                aria-hidden="true"
+                                            >
+                                                <Coins className="size-4" />
+                                            </div>
+                                            <div className="min-w-0 space-y-0.5">
+                                                <Label htmlFor="currency-code" className="text-sm font-medium">
+                                                    Preferred currency
+                                                </Label>
+                                                <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
+                                                    Used for wallets, budgets, and quick log.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="w-full shrink-0 sm:w-52">
+                                            <Select value={data.currency_code} onValueChange={(value) => setData('currency_code', value)}>
+                                                <SelectTrigger id="currency-code" className="h-9 w-full rounded-full text-xs">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {Object.entries(hub.finance.currencies).map(([code, label]) => (
+                                                        <SelectItem key={code} value={code}>
+                                                            {label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.currency_code} className="mt-1.5" />
+                                        </div>
+                                    </div>
+
+                                    {currencyChanged && (
+                                        <div className="surface-tile mt-3 space-y-2.5 rounded-2xl p-3.5 text-xs">
+                                            {previewRate !== null && (
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="inline-flex items-center gap-1.5 font-semibold tabular-num [overflow-wrap:anywhere]">
+                                                        <ArrowRightLeft className="text-primary size-3.5 shrink-0" />1 {currentCurrency} ≈{' '}
+                                                        {formatRate(previewRate)} {data.currency_code}
+                                                    </span>
+                                                    <span className="text-muted-foreground text-[11px]">
+                                                        {currencyRates?.source === 'live'
+                                                            ? `Live rate${currencyRates.as_of ? ` · ${currencyRates.as_of}` : ''}`
+                                                            : 'Estimated rate'}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {hasFinanceRecords ? (
+                                                <div className="flex items-start gap-2.5">
+                                                    <Checkbox
+                                                        id="convert-existing-amounts"
+                                                        checked={data.convert_existing_amounts}
+                                                        onCheckedChange={(checked) => setData('convert_existing_amounts', checked === true)}
+                                                        className="mt-0.5 shrink-0"
+                                                    />
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <Label htmlFor="convert-existing-amounts" className="cursor-pointer text-xs font-semibold">
+                                                            Convert existing wallets, transactions &amp; budgets
+                                                        </Label>
+                                                        <p className="text-muted-foreground text-[11px] leading-relaxed">
+                                                            Uncheck to keep the same numbers and only switch the currency symbol.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <p className="text-muted-foreground text-[11px]">
+                                                    Your Money page will display balances and budgets in {data.currency_code}.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="py-3.5 last:pb-0">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex min-w-0 items-start gap-3">
+                                            <div
+                                                className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                                                style={{
+                                                    backgroundColor: 'color-mix(in srgb, var(--md-tertiary) 18%, transparent)',
+                                                    color: 'var(--md-tertiary)',
+                                                }}
+                                                aria-hidden="true"
+                                            >
+                                                <Mail className="size-4" />
+                                            </div>
+                                            <div className="min-w-0 space-y-0.5">
+                                                <Label htmlFor="daily-digest-enabled" className="cursor-pointer text-sm font-medium">
+                                                    Daily morning digest
+                                                </Label>
+                                                <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
+                                                    One calm summary when you have due items
+                                                    {auth.user.timezone ? ` (${auth.user.timezone})` : ''}.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            id="daily-digest-enabled"
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={data.daily_digest_enabled}
+                                            onClick={() => setData('daily_digest_enabled', !data.daily_digest_enabled)}
+                                            className={`pressable relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-[background-color] duration-150 ease-[var(--ease-out)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                                                data.daily_digest_enabled ? 'bg-primary' : 'surface-track'
+                                            }`}
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className={`block size-5 rounded-full shadow-xs transition-transform duration-150 ease-[var(--ease-out)] ${
+                                                    data.daily_digest_enabled ? 'translate-x-5 bg-primary-foreground' : 'translate-x-0 bg-foreground/75'
+                                                }`}
+                                            />
+                                        </button>
+                                    </div>
+                                    <InputError message={errors.daily_digest_enabled} className="mt-2" />
+                                </div>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/45 pt-4">
+                                <div aria-live="polite" className="flex min-h-7 min-w-0 items-center">
+                                    {recentlySuccessful ? (
+                                        <span
+                                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-[opacity,transform] duration-200 ease-[var(--ease-out)]"
+                                            style={{
+                                                backgroundColor: 'var(--c-ok-ctr)',
+                                                color: 'var(--on-c-ok-ctr)',
+                                            }}
+                                        >
+                                            <Check className="size-3.5 shrink-0" />
+                                            Saved
+                                        </span>
+                                    ) : isDirty ? (
+                                        <span className="text-muted-foreground inline-flex items-center gap-2 text-xs font-medium">
+                                            <span className="bg-primary size-1.5 shrink-0 rounded-full" aria-hidden="true" />
+                                            You have unsaved changes
+                                        </span>
+                                    ) : null}
+                                </div>
+
+                                <Button type="submit" disabled={processing} className="pressable shrink-0 rounded-full px-5">
                                     Save changes
                                 </Button>
-
-                                <p
-                                    aria-live="polite"
-                                    className={`text-muted-foreground text-xs font-medium transition-opacity duration-200 ${
-                                        recentlySuccessful ? 'opacity-100' : 'pointer-events-none opacity-0'
-                                    }`}
-                                >
-                                    Saved
-                                </p>
                             </div>
-                        </form>
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                    </Card>
+                </form>
 
                 <Card>
-                    <CardHeader className="pb-3">
+                    <CardHeader className="pb-4">
                         <p className="eyebrow-mono text-muted-foreground">Data &amp; Help</p>
                         <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Export &amp; support</CardTitle>
                     </CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-2">
-                        <div className="surface-tile flex flex-col justify-between gap-3 rounded-2xl p-4">
-                            <div className="space-y-1">
-                                <p className="text-xs font-semibold">Export my data</p>
-                                <p className="text-muted-foreground text-[11px] leading-relaxed">
-                                    Download a JSON copy of your subjects, tasks, notes, study sessions, and finance logs anytime.
-                                </p>
-                            </div>
-                            <div>
-                                <Button asChild variant="secondary" size="sm" className="pressable rounded-full">
+                    <CardContent>
+                        <div className="divide-y divide-border/45">
+                            <div className="flex flex-col gap-3 py-3.5 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <div
+                                        className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                                        style={{
+                                            backgroundColor: 'color-mix(in srgb, var(--md-primary) 14%, transparent)',
+                                            color: 'var(--md-primary)',
+                                        }}
+                                        aria-hidden="true"
+                                    >
+                                        <Download className="size-4" />
+                                    </div>
+                                    <div className="min-w-0 space-y-0.5">
+                                        <p className="text-sm font-medium">Export my data</p>
+                                        <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
+                                            Download a JSON copy of your subjects, tasks, notes, study sessions, and finance logs.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <Button
+                                    asChild
+                                    variant="secondary"
+                                    size="sm"
+                                    className="pressable ml-12 shrink-0 self-start rounded-full px-4 text-xs sm:ml-0 sm:self-center"
+                                >
                                     <a href={route('profile.export')} download>
-                                        <Download className="size-3.5" />
                                         Download JSON
                                     </a>
                                 </Button>
                             </div>
-                        </div>
 
-                        <div className="surface-tile flex flex-col justify-between gap-3 rounded-2xl p-4">
-                            <div className="space-y-1">
-                                <p className="text-xs font-semibold">Support &amp; feedback</p>
-                                <p className="text-muted-foreground text-[11px] leading-relaxed">
-                                    Spotted a bug or have an idea? Reach us directly without ticket portals.
-                                </p>
-                            </div>
-                            <div>
-                                <Button asChild variant="outline" size="sm" className="pressable rounded-full">
-                                    <Link href={route('legal.support')}>
-                                        <LifeBuoy className="size-3.5" />
-                                        Report a bug / Support
-                                    </Link>
+                            <div className="flex flex-col gap-3 py-3.5 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <div
+                                        className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                                        style={{
+                                            backgroundColor: 'color-mix(in srgb, var(--md-tertiary) 18%, transparent)',
+                                            color: 'var(--md-tertiary)',
+                                        }}
+                                        aria-hidden="true"
+                                    >
+                                        <LifeBuoy className="size-4" />
+                                    </div>
+                                    <div className="min-w-0 space-y-0.5">
+                                        <p className="text-sm font-medium">Support &amp; feedback</p>
+                                        <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
+                                            Spotted a bug or have an idea? Reach us directly without ticket portals.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    className="pressable ml-12 shrink-0 self-start rounded-full px-4 text-xs sm:ml-0 sm:self-center"
+                                >
+                                    <Link href={route('legal.support')}>Get support</Link>
                                 </Button>
                             </div>
                         </div>

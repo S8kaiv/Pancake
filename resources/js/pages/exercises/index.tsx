@@ -48,6 +48,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 const TEXTAREA_CLASS =
     'border-input bg-background placeholder:text-muted-foreground/80 flex min-h-[88px] w-full rounded-xl border px-3.5 py-2.5 text-base transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 md:text-sm';
 
+const fmt = (n: number): string => n.toLocaleString();
+
 interface ExercisesIndexProps {
     exercises: Exercise[];
     subjects: SubjectSummary[];
@@ -350,12 +352,12 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
             <Head title="Practice" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* Compact single-row page header */}
-                <div className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <p className="eyebrow-mono text-muted-foreground">
-                            Learn · +{hub.xp.exercise.easy}–{hub.xp.exercise.hard} XP
+                            Learn · +{fmt(hub.xp.exercise.easy)}–{fmt(hub.xp.exercise.hard)} XP
                         </p>
-                        <h1 className="mt-1 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Practice</h1>
+                        <h1 className="mt-1 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Practice</h1>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                         <Button type="button" size="sm" className="h-9 rounded-full px-3.5 text-xs sm:px-4" onClick={() => startSmartPractice()}>
@@ -375,12 +377,12 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                             <span className="hidden sm:inline">New card</span>
                         </Button>
                     </div>
-                </div>
+                </header>
 
                 {/* Main 12-col Hierarchy: Primary Study Stage (8 cols) + Hero Snapshot & Subject Decks Rail (4 cols) */}
                 <div className="grid items-start gap-5 lg:grid-cols-12">
                     {/* LEFT: Active Deck Stage */}
-                    <div className="space-y-4 lg:col-span-8">
+                    <div className="min-w-0 space-y-4 lg:col-span-8">
                         <div className="flex flex-wrap items-center justify-between gap-2.5">
                             <div className="surface-track inline-flex gap-1 rounded-full p-1">
                                 <button
@@ -394,7 +396,9 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                     )}
                                 >
                                     To practice
-                                    <span className="tabular-num opacity-75">{pendingExercises.length}</span>
+                                    <span className="tabular-num opacity-75" title={`${fmt(pendingExercises.length)} cards`}>
+                                        {pendingExercises.length > 999 ? '999+' : fmt(pendingExercises.length)}
+                                    </span>
                                 </button>
                                 <button
                                     type="button"
@@ -407,21 +411,25 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                     )}
                                 >
                                     Reviewed
-                                    <span className="tabular-num opacity-75">{reviewedExercises.length}</span>
+                                    <span className="tabular-num opacity-75" title={`${fmt(reviewedExercises.length)} cards`}>
+                                        {reviewedExercises.length > 999 ? '999+' : fmt(reviewedExercises.length)}
+                                    </span>
                                 </button>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
                                 {activeSubject && (
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-8 rounded-full px-2.5 text-xs"
+                                        className="h-8 max-w-[180px] rounded-full px-2.5 text-xs"
                                         onClick={() => filterBySubject('')}
                                     >
-                                        <X className="size-3.5" />
-                                        {activeSubject.name}
+                                        <X className="size-3.5 shrink-0" />
+                                        <span className="truncate" title={activeSubject.name}>
+                                            {activeSubject.name}
+                                        </span>
                                     </Button>
                                 )}
                                 {subjects.length > 0 && (
@@ -451,7 +459,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between text-xs">
                                                 <span className="eyebrow-mono text-muted-foreground tabular-num">
-                                                    Card {safeIndex + 1} of {pendingExercises.length}
+                                                    Card {fmt(safeIndex + 1)} of {fmt(pendingExercises.length)}
                                                 </span>
                                                 {pendingExercises.length > 1 && (
                                                     <div className="flex items-center gap-1">
@@ -490,17 +498,19 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
 
                                         {/* Card metadata row */}
                                         <div className="flex items-start justify-between gap-2 pt-0.5">
-                                            <div className="flex flex-wrap items-center gap-1.5">
+                                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                                 {currentCard.subject && currentSubjectTone && (
                                                     <span
-                                                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                                                         style={{
                                                             backgroundColor: currentSubjectTone.container,
                                                             color: currentSubjectTone.onContainer,
                                                         }}
                                                     >
-                                                        <span className="size-1.5 rounded-full" style={{ backgroundColor: currentSubjectTone.color }} />
-                                                        {currentCard.subject.name}
+                                                        <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: currentSubjectTone.color }} />
+                                                        <span className="truncate" title={currentCard.subject.name}>
+                                                            {currentCard.subject.name}
+                                                        </span>
                                                     </span>
                                                 )}
                                                 <span
@@ -510,12 +520,14 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                         color: 'var(--md-on-primary-container)',
                                                     }}
                                                 >
-                                                    {currentCard.difficulty} · +{hub.xp.exercise[currentCard.difficulty]} XP
+                                                    {currentCard.difficulty} · +{fmt(hub.xp.exercise[currentCard.difficulty])} XP
                                                 </span>
                                                 {currentCard.source_note && (
-                                                    <Badge variant="outline" className="text-muted-foreground text-[11px] font-normal">
-                                                        <FileText className="mr-1 size-3" />
-                                                        {currentCard.source_note.title}
+                                                    <Badge variant="outline" className="text-muted-foreground max-w-full min-w-0 text-[11px] font-normal">
+                                                        <FileText className="mr-1 size-3 shrink-0" />
+                                                        <span className="truncate" title={currentCard.source_note.title}>
+                                                            {currentCard.source_note.title}
+                                                        </span>
                                                     </Badge>
                                                 )}
                                             </div>
@@ -532,7 +544,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                         </div>
 
                                         {/* Prompt */}
-                                        <CardTitle className="pt-1 text-lg leading-snug font-semibold tracking-[-0.02em] sm:text-2xl">
+                                        <CardTitle className="pt-1 text-lg leading-snug font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] sm:text-2xl">
                                             {currentCard.prompt}
                                         </CardTitle>
                                     </CardHeader>
@@ -541,7 +553,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                         {currentCard.hint && !isRevealed && (
                                             <div>
                                                 {showHint ? (
-                                                    <div ref={hintRef} className="surface-tile text-muted-foreground rounded-2xl px-4 py-3 text-xs leading-relaxed">
+                                                    <div ref={hintRef} className="surface-tile text-muted-foreground rounded-2xl px-4 py-3 text-xs leading-relaxed [overflow-wrap:anywhere]">
                                                         <span className="text-foreground font-semibold">Hint: </span>
                                                         {currentCard.hint}
                                                     </div>
@@ -589,7 +601,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                     {draftAnswer.trim() !== '' && (
                                                         <div className="surface-tile space-y-1 rounded-2xl p-4">
                                                             <p className="eyebrow-mono text-muted-foreground">What you wrote</p>
-                                                            <p className="text-sm leading-relaxed whitespace-pre-wrap">{draftAnswer.trim()}</p>
+                                                            <p className="max-h-48 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{draftAnswer.trim()}</p>
                                                         </div>
                                                     )}
 
@@ -598,7 +610,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                         style={{ backgroundColor: 'var(--c-ok-ctr)', color: 'var(--on-c-ok-ctr)' }}
                                                     >
                                                         <p className="eyebrow-mono opacity-80">Answer</p>
-                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{currentCard.reference_answer}</p>
+                                                        <p className="max-h-60 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{currentCard.reference_answer}</p>
                                                     </div>
 
                                                     <div className="space-y-2.5 pt-1">
@@ -681,7 +693,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                         <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Reviewed cards</CardTitle>
                                     </div>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {reviewedExercises.length}
+                                        {fmt(reviewedExercises.length)}
                                     </span>
                                 </CardHeader>
                                 <CardContent>
@@ -698,17 +710,19 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                     : null;
 
                                                 return (
-                                                    <div key={exercise.id} className="surface-tile flex flex-col justify-between gap-3 rounded-2xl p-4">
+                                                    <div key={exercise.id} className="surface-tile flex min-w-0 flex-col justify-between gap-3 rounded-2xl p-4">
                                                         <div className="space-y-2">
                                                             <div className="flex items-start justify-between gap-2">
-                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                                                     {exercise.subject && tone && (
                                                                         <span
-                                                                            className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                                                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
                                                                             style={{ backgroundColor: tone.container, color: tone.onContainer }}
                                                                         >
-                                                                            <span className="size-1.5 rounded-full" style={{ backgroundColor: tone.color }} />
-                                                                            {exercise.subject.name}
+                                                                            <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: tone.color }} />
+                                                                            <span className="truncate" title={exercise.subject.name}>
+                                                                                {exercise.subject.name}
+                                                                            </span>
                                                                         </span>
                                                                     )}
                                                                     <span
@@ -729,8 +743,8 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                                     <Trash2 className="text-muted-foreground hover:text-destructive size-3.5" />
                                                                 </Button>
                                                             </div>
-                                                            <p className="text-sm leading-snug font-semibold">{exercise.prompt}</p>
-                                                            <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed whitespace-pre-wrap">
+                                                            <p className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">{exercise.prompt}</p>
+                                                            <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                                                                 {exercise.reference_answer}
                                                             </p>
                                                         </div>
@@ -755,17 +769,17 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                     </div>
 
                     {/* RIGHT: Hero Deck Snapshot & Subject Decks Rail */}
-                    <div className="space-y-4 lg:col-span-4">
+                    <div className="min-w-0 space-y-4 lg:col-span-4">
                         <section className="hero-material overflow-hidden rounded-[24px]">
                             <div className="p-5 sm:p-6">
                                 <span className="eyebrow-mono opacity-75">{avgAccuracy !== null ? 'Session recall' : 'Deck snapshot'}</span>
                                 <div className="mt-1.5 flex items-baseline gap-2">
                                     <span className="tabular-num text-3xl leading-none font-bold tracking-[-0.03em] sm:text-4xl">
-                                        {avgAccuracy !== null ? `${avgAccuracy}%` : pendingExercises.length}
+                                        {avgAccuracy !== null ? `${avgAccuracy}%` : fmt(pendingExercises.length)}
                                     </span>
                                     <span className="text-xs opacity-75">
                                         {avgAccuracy !== null
-                                            ? `${reviewedExercises.length} of ${totalCards} reviewed`
+                                            ? `${fmt(reviewedExercises.length)} of ${fmt(totalCards)} reviewed`
                                             : pendingExercises.length === 1
                                               ? 'card ready'
                                               : 'cards ready'}
@@ -804,13 +818,15 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                     borderColor: 'color-mix(in srgb, currentColor 14%, transparent)',
                                 }}
                             >
-                                <div className="px-4 py-3">
+                                <div className="min-w-0 px-4 py-3">
                                     <p className="eyebrow-mono opacity-65">Ready</p>
-                                    <p className="tabular-num mt-0.5 text-sm font-semibold">{pendingExercises.length} cards</p>
+                                    <p className="tabular-num mt-0.5 break-words text-sm font-semibold">
+                                        {fmt(pendingExercises.length)} {pendingExercises.length === 1 ? 'card' : 'cards'}
+                                    </p>
                                 </div>
-                                <div className="px-4 py-3" style={{ borderColor: 'color-mix(in srgb, currentColor 14%, transparent)' }}>
+                                <div className="min-w-0 px-4 py-3" style={{ borderColor: 'color-mix(in srgb, currentColor 14%, transparent)' }}>
                                     <p className="eyebrow-mono opacity-65">Deck XP</p>
-                                    <p className="tabular-num mt-0.5 text-sm font-semibold">+{potentialXp} XP</p>
+                                    <p className="tabular-num mt-0.5 break-words text-sm font-semibold">+{fmt(potentialXp)} XP</p>
                                 </div>
                             </div>
                         </section>
@@ -823,7 +839,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                         <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Subject decks</CardTitle>
                                     </div>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {insights.length}
+                                        {fmt(insights.length)}
                                     </span>
                                 </CardHeader>
                                 <CardContent className="space-y-2">
@@ -856,7 +872,9 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: tones.color }} />
-                                                        <span className="truncate text-sm font-semibold">{insight.subject_name}</span>
+                                                        <span className="truncate text-sm font-semibold" title={insight.subject_name}>
+                                                            {insight.subject_name}
+                                                        </span>
                                                         {insight.is_weak_area && (
                                                             <AlertTriangle
                                                                 className="size-3.5 shrink-0"
@@ -867,7 +885,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                                     </div>
                                                     <p className="text-muted-foreground mt-0.5 truncate pl-4.5 text-xs">
                                                         {insight.average_score !== null ? `${insight.average_score}% recall` : 'Not practiced yet'}
-                                                        {insight.pending_count > 0 ? ` · ${insight.pending_count} ready` : ''}
+                                                        {insight.pending_count > 0 ? ` · ${fmt(insight.pending_count)} ready` : ''}
                                                     </p>
                                                 </button>
 
@@ -892,14 +910,14 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                 </div>
 
                 <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                    <DialogContent className="sm:max-w-lg">
+                    <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
                         <DialogHeader>
                             <DialogTitle>New flashcard</DialogTitle>
                             <DialogDescription>Add your own question and answer to practice anytime.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={handleCreateCustom} className="space-y-4">
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="custom-subject">Subject</Label>
                                     <Select
                                         value={customForm.data.subject_id || 'none'}
@@ -920,7 +938,7 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                     <InputError message={customForm.errors.subject_id} />
                                 </div>
 
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="custom-difficulty">Level</Label>
                                     <Select
                                         value={customForm.data.difficulty}
@@ -930,9 +948,9 @@ export default function ExercisesIndex({ exercises, subjects, insights, filters 
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="easy">Easy (+{hub.xp.exercise.easy} XP)</SelectItem>
-                                            <SelectItem value="medium">Medium (+{hub.xp.exercise.medium} XP)</SelectItem>
-                                            <SelectItem value="hard">Hard (+{hub.xp.exercise.hard} XP)</SelectItem>
+                                            <SelectItem value="easy">Easy (+{fmt(hub.xp.exercise.easy)} XP)</SelectItem>
+                                            <SelectItem value="medium">Medium (+{fmt(hub.xp.exercise.medium)} XP)</SelectItem>
+                                            <SelectItem value="hard">Hard (+{fmt(hub.xp.exercise.hard)} XP)</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <InputError message={customForm.errors.difficulty} />

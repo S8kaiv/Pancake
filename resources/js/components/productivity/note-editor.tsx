@@ -225,7 +225,7 @@ export function NoteEditor({
         editorProps: {
             attributes: {
                 ...(id ? { id } : {}),
-                class: cn('px-3 py-2.5 text-sm focus:outline-hidden', minHeightClass),
+                class: cn('max-h-[40dvh] overflow-y-auto px-3 py-2.5 text-sm [overflow-wrap:anywhere] focus:outline-hidden', minHeightClass),
                 'aria-label': 'Note editor',
             },
         },
@@ -297,7 +297,7 @@ export function NoteEditor({
     };
 
     return (
-        <div className="border-input bg-background overflow-hidden rounded-xl border transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+        <div className="border-input bg-background min-w-0 overflow-hidden rounded-xl border transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
             <div className="bg-muted/40 flex flex-wrap items-center gap-0.5 border-b p-1" role="toolbar" aria-label="Note formatting">
                 <Button
                     type="button"

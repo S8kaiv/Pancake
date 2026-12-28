@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useAppearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
+import { formatRelativeTime } from '@/lib/format-relative-time';
 import { harmonizeSubjectColor } from '@/lib/material-theme';
 import {
     type Assignment,
@@ -77,25 +78,13 @@ function formatDueDate(ymd: string | null): string {
     return Number.isNaN(date.getTime()) ? ymd : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
 }
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatDuration(minutes: number): string {
-    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60) return `${fmt(minutes)}m`;
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
-    return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
-}
-
-function formatRelativeTime(iso: string): string {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return '';
-    const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+    return remainder === 0 ? `${fmt(hours)}h` : `${fmt(hours)}h ${remainder}m`;
 }
 
 function activityPresentation(log: XpLogItem): {
@@ -275,15 +264,18 @@ export default function Dashboard({
                 <header className="flex items-end justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
                         <p className="text-muted-foreground text-xs font-medium">{formattedTodayLabel()}</p>
-                        <h1 className="truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">
-                            {greetingForHour()}, <span className="text-primary">{firstName}</span>
+                        <h1 className="truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">
+                            {greetingForHour()},{' '}
+                            <span className="text-primary" title={auth.user.name}>
+                                {firstName}
+                            </span>
                         </h1>
                         <p className="text-muted-foreground truncate text-xs sm:text-sm">
                             {totalRemaining > 0
-                                ? `${totalRemaining} ${totalRemaining === 1 ? 'item' : 'items'} left today`
+                                ? `${fmt(totalRemaining)} ${totalRemaining === 1 ? 'item' : 'items'} left today`
                                 : 'Your schedule is clear today'}
                             {practiceSnapshot.pending_count > 0
-                                ? ` · ${practiceSnapshot.pending_count} ${practiceSnapshot.pending_count === 1 ? 'card' : 'cards'} ready`
+                                ? ` · ${fmt(practiceSnapshot.pending_count)} ${practiceSnapshot.pending_count === 1 ? 'card' : 'cards'} ready`
                                 : ''}
                         </p>
                     </div>
@@ -336,13 +328,13 @@ export default function Dashboard({
                         <div className="p-5 sm:px-6 sm:py-5">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                    <p className="eyebrow-mono opacity-75">Level {gamification.level} · Your progress</p>
+                                    <p className="eyebrow-mono opacity-75">Level {fmt(gamification.level)} · Your progress</p>
                                     <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                         <span className="tabular-num text-3xl leading-none font-bold sm:text-[40px]">
-                                            {gamification.total_xp.toLocaleString()} XP
+                                            {fmt(gamification.total_xp)} XP
                                         </span>
                                         <span className="text-xs font-medium opacity-75">
-                                            {gamification.xp_needed_for_next} XP to Level {gamification.level + 1}
+                                            {fmt(gamification.xp_needed_for_next)} XP to Level {fmt(gamification.level + 1)}
                                         </span>
                                     </div>
                                 </div>
@@ -355,10 +347,10 @@ export default function Dashboard({
                                 >
                                     <Flame className="size-3.5" style={{ color: earnedXpToday > 0 ? 'var(--c-warn)' : 'currentColor' }} />
                                     <span className="tabular-num">
-                                        {gamification.current_streak} {gamification.current_streak === 1 ? 'day' : 'days'}
+                                        {fmt(gamification.current_streak)} {gamification.current_streak === 1 ? 'day' : 'days'}
                                     </span>
                                     <span className="opacity-70">
-                                        {earnedXpToday > 0 ? `· +${earnedXpToday} today` : '· 1 win keeps it alive'}
+                                        {earnedXpToday > 0 ? `· +${fmt(earnedXpToday)} today` : '· 1 win keeps it alive'}
                                     </span>
                                 </span>
                             </div>
@@ -385,7 +377,7 @@ export default function Dashboard({
                                 style={{ borderColor: 'color-mix(in srgb, var(--md-on-primary-container) 12%, transparent)' }}
                             >
                                 <span className="eyebrow-mono block opacity-70">XP ({summaryDays}d)</span>
-                                <span className="tabular-num mt-0.5 block text-base font-bold sm:text-lg">+{weeklyXp}</span>
+                                <span className="tabular-num mt-0.5 block text-base font-bold sm:text-lg">+{fmt(weeklyXp)}</span>
                             </div>
                             <div
                                 className="min-w-0 border-t px-4 py-3 sm:border-t-0 sm:border-l sm:px-6"
@@ -393,7 +385,7 @@ export default function Dashboard({
                             >
                                 <span className="eyebrow-mono block opacity-70">Best streak</span>
                                 <span className="tabular-num mt-0.5 block text-base font-bold sm:text-lg">
-                                    {gamification.longest_streak} {gamification.longest_streak === 1 ? 'day' : 'days'}
+                                    {fmt(gamification.longest_streak)} {gamification.longest_streak === 1 ? 'day' : 'days'}
                                 </span>
                             </div>
                             <Link
@@ -402,8 +394,14 @@ export default function Dashboard({
                                 style={{ borderColor: 'color-mix(in srgb, var(--md-on-primary-container) 12%, transparent)' }}
                             >
                                 <span className="eyebrow-mono block opacity-70">Library</span>
-                                <span className="tabular-num mt-0.5 block text-base font-bold sm:text-lg">
-                                    {subjectsCount} {subjectsCount === 1 ? 'subj' : 'subjs'} · {notesCount} {notesCount === 1 ? 'note' : 'notes'}
+                                <span className="tabular-num mt-0.5 block text-sm leading-snug font-bold sm:text-lg">
+                                    <span className="whitespace-nowrap">
+                                        {fmt(subjectsCount)} {subjectsCount === 1 ? 'subj' : 'subjs'}
+                                    </span>{' '}
+                                    ·{' '}
+                                    <span className="whitespace-nowrap">
+                                        {fmt(notesCount)} {notesCount === 1 ? 'note' : 'notes'}
+                                    </span>
                                 </span>
                             </Link>
                         </div>
@@ -424,7 +422,7 @@ export default function Dashboard({
                                             Today&apos;s tasks
                                         </h2>
                                         <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none">
-                                            {activeTasks.length}
+                                            {fmt(activeTasks.length)}
                                         </span>
                                     </div>
                                 </div>
@@ -432,7 +430,7 @@ export default function Dashboard({
                                     href={route('tasks.index')}
                                     className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 pt-0.5 text-xs font-medium transition-colors duration-150"
                                 >
-                                    {activeTasks.length > 5 ? `All ${activeTasks.length}` : 'View all'}
+                                    {activeTasks.length > 5 ? `All ${fmt(activeTasks.length)}` : 'View all'}
                                     <ArrowRight className="size-3" />
                                 </Link>
                             </div>
@@ -489,24 +487,29 @@ export default function Dashboard({
                                                             className="mt-0.5 size-5 shrink-0 sm:mt-0"
                                                         />
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="truncate text-[14px] leading-snug font-medium tracking-[-0.01em]">
+                                                            <p
+                                                                className="truncate text-[14px] leading-snug font-medium tracking-[-0.01em]"
+                                                                title={task.title}
+                                                            >
                                                                 {task.title}
                                                             </p>
                                                             {(task.subject || task.recurrence !== 'none') && (
                                                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                                                                     {task.subject && tones && (
                                                                         <span
-                                                                            className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
+                                                                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
                                                                             style={{
                                                                                 backgroundColor: `color-mix(in srgb, ${tones.container} 65%, transparent)`,
                                                                                 color: tones.onContainer,
                                                                             }}
                                                                         >
                                                                             <span
-                                                                                className="size-1.5 rounded-full"
+                                                                                className="size-1.5 shrink-0 rounded-full"
                                                                                 style={{ backgroundColor: tones.color }}
                                                                             />
-                                                                            {task.subject.name}
+                                                                            <span className="truncate" title={task.subject.name}>
+                                                                                {task.subject.name}
+                                                                            </span>
                                                                         </span>
                                                                     )}
                                                                     {task.recurrence !== 'none' && (
@@ -553,7 +556,7 @@ export default function Dashboard({
                                             Upcoming deadlines
                                         </h2>
                                         <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none">
-                                            {upcomingAssignments.length}
+                                            {fmt(upcomingAssignments.length)}
                                         </span>
                                     </div>
                                 </div>
@@ -561,7 +564,7 @@ export default function Dashboard({
                                     href={route('assignments.index')}
                                     className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 pt-0.5 text-xs font-medium transition-colors duration-150"
                                 >
-                                    {upcomingAssignments.length > 4 ? `All ${upcomingAssignments.length}` : 'View all'}
+                                    {upcomingAssignments.length > 4 ? `All ${fmt(upcomingAssignments.length)}` : 'View all'}
                                     <ArrowRight className="size-3" />
                                 </Link>
                             </div>
@@ -588,23 +591,28 @@ export default function Dashboard({
                                                 >
                                                     <div className="surface-tile flex items-start justify-between gap-3 rounded-2xl px-3.5 py-3 sm:items-center">
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="truncate text-[14px] leading-snug font-medium tracking-[-0.01em]">
+                                                            <p
+                                                                className="truncate text-[14px] leading-snug font-medium tracking-[-0.01em]"
+                                                                title={assignment.title}
+                                                            >
                                                                 {assignment.title}
                                                             </p>
                                                             <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                                                                 {assignment.subject && tones && (
                                                                     <span
-                                                                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
+                                                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
                                                                         style={{
                                                                             backgroundColor: `color-mix(in srgb, ${tones.container} 65%, transparent)`,
                                                                             color: tones.onContainer,
                                                                         }}
                                                                     >
                                                                         <span
-                                                                            className="size-1.5 rounded-full"
+                                                                            className="size-1.5 shrink-0 rounded-full"
                                                                             style={{ backgroundColor: tones.color }}
                                                                         />
-                                                                        {assignment.subject.name}
+                                                                        <span className="truncate" title={assignment.subject.name}>
+                                                                            {assignment.subject.name}
+                                                                        </span>
                                                                     </span>
                                                                 )}
                                                                 <span className="truncate">{formatDateTime(assignment.due_at)}</span>
@@ -662,7 +670,9 @@ export default function Dashboard({
                                                         {formatDuration(nextSession.duration_minutes)}
                                                     </span>
                                                 </div>
-                                                <p className="truncate text-[14px] leading-snug font-semibold">{nextSession.title}</p>
+                                                <p className="truncate text-[14px] leading-snug font-semibold" title={nextSession.title}>
+                                                    {nextSession.title}
+                                                </p>
                                                 <p className="text-muted-foreground flex items-center gap-1.5 truncate text-xs">
                                                     {nextSession.subject && (
                                                         <>
@@ -670,7 +680,9 @@ export default function Dashboard({
                                                                 className="size-1.5 shrink-0 rounded-full"
                                                                 style={{ backgroundColor: nextSessionDotColor ?? undefined }}
                                                             />
-                                                            <span className="truncate">{nextSession.subject.name}</span>
+                                                            <span className="truncate" title={nextSession.subject.name}>
+                                                                {nextSession.subject.name}
+                                                            </span>
                                                             <span aria-hidden="true">·</span>
                                                         </>
                                                     )}
@@ -718,7 +730,7 @@ export default function Dashboard({
                             </Card>
 
                             {/* 2-Up Widget Tiles (Practice + Money side-by-side on BOTH mobile and desktop) */}
-                            <div className="grid flex-1 grid-cols-2 gap-3">
+                            <div className="grid flex-1 grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                                 {/* Practice Tile */}
                                 <Link
                                     href={
@@ -744,7 +756,7 @@ export default function Dashboard({
                                     <div className="mt-3 space-y-1">
                                         <p className="eyebrow-mono text-muted-foreground">Practice</p>
                                         <p className="tabular-num text-2xl leading-none font-bold tracking-[-0.03em]">
-                                            {practiceSnapshot.pending_count}{' '}
+                                            {fmt(practiceSnapshot.pending_count)}{' '}
                                             <span className="text-muted-foreground text-xs font-medium">
                                                 {practiceSnapshot.pending_count === 1 ? 'card' : 'cards'}
                                             </span>
@@ -752,7 +764,9 @@ export default function Dashboard({
                                         {practiceSnapshot.weak_subject ? (
                                             <p className="text-muted-foreground flex items-center gap-1 pt-0.5 text-[11px]">
                                                 <AlertTriangle className="size-3 shrink-0" style={{ color: 'var(--c-warn)' }} />
-                                                <span className="truncate">{practiceSnapshot.weak_subject.name}</span>
+                                                <span className="truncate" title={practiceSnapshot.weak_subject.name}>
+                                                    {practiceSnapshot.weak_subject.name}
+                                                </span>
                                             </p>
                                         ) : (
                                             <p className="text-muted-foreground truncate pt-0.5 text-[11px]">
@@ -786,7 +800,10 @@ export default function Dashboard({
                                             <p className="text-muted-foreground text-xs">Set up wallets</p>
                                         ) : (
                                             <>
-                                                <p className="tabular-num truncate text-xl leading-none font-bold tracking-[-0.03em] sm:text-2xl">
+                                                <p
+                                                    className="tabular-num text-lg leading-tight font-bold tracking-[-0.03em] break-words sm:text-2xl"
+                                                    title={formatMoney(financeSnapshot.total_balance_cents)}
+                                                >
                                                     {formatMoney(financeSnapshot.total_balance_cents)}
                                                 </p>
                                                 {financeSnapshot.budgeted_cents > 0 ? (
@@ -804,7 +821,7 @@ export default function Dashboard({
                                                                 }}
                                                             />
                                                         </div>
-                                                        <p className="text-muted-foreground tabular-num truncate text-[11px]">
+                                                        <p className="text-muted-foreground tabular-num text-[11px] leading-snug break-words">
                                                             {isOverBudget
                                                                 ? `${formatMoney(Math.abs(financeSnapshot.budget_remaining_cents))} over`
                                                                 : safeToSpendCents === 0
@@ -814,7 +831,7 @@ export default function Dashboard({
                                                     </div>
                                                 ) : (
                                                     <p className="text-muted-foreground truncate pt-0.5 text-[11px]">
-                                                        {financeSnapshot.accounts_count}{' '}
+                                                        {fmt(financeSnapshot.accounts_count)}{' '}
                                                         {financeSnapshot.accounts_count === 1 ? 'wallet' : 'wallets'}
                                                     </p>
                                                 )}
@@ -840,7 +857,7 @@ export default function Dashboard({
                                                 color: 'var(--md-on-primary-container)',
                                             }}
                                         >
-                                            +{earnedXpToday} XP today
+                                            +{fmt(earnedXpToday)} XP today
                                         </span>
                                     )}
                                 </div>
@@ -866,7 +883,9 @@ export default function Dashboard({
                                                         <Icon className="size-4" />
                                                     </span>
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="truncate text-[13.5px] leading-snug font-medium">{meta.title}</p>
+                                                        <p className="truncate text-[13.5px] leading-snug font-medium" title={meta.title}>
+                                                            {meta.title}
+                                                        </p>
                                                         <p className="text-muted-foreground text-[11px]">
                                                             {meta.label}
                                                             {when ? ` · ${when}` : ''}
@@ -879,7 +898,7 @@ export default function Dashboard({
                                                             color: 'var(--md-primary)',
                                                         }}
                                                     >
-                                                        +{log.xp_amount} XP
+                                                        +{fmt(log.xp_amount)} XP
                                                     </span>
                                                 </li>
                                             );

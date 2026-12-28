@@ -34,7 +34,7 @@ export function NoteContent({ content, className }: NoteContentProps) {
     const lines = content.split(/\r?\n/);
 
     return (
-        <div className={cn('space-y-2 text-sm leading-relaxed', className)}>
+        <div className={cn('space-y-2 text-sm leading-relaxed [overflow-wrap:anywhere]', className)}>
             {lines.map((rawLine, index) => {
                 const line = rawLine.trim();
                 if (line === '') {
@@ -55,7 +55,7 @@ export function NoteContent({ content, className }: NoteContentProps) {
                     return (
                         <div key={index} className="flex items-start gap-2 pl-1">
                             <span className="text-muted-foreground min-w-4 shrink-0 text-xs font-semibold">{orderedMatch[1]}.</span>
-                            <span>{renderInlineFormatting(orderedMatch[2])}</span>
+                            <span className="min-w-0 flex-1">{renderInlineFormatting(orderedMatch[2])}</span>
                         </div>
                     );
                 }
@@ -67,8 +67,8 @@ export function NoteContent({ content, className }: NoteContentProps) {
                 if (pairMatch) {
                     return (
                         <div key={index} className="bg-background/70 flex flex-col gap-0.5 rounded-md border px-3 py-2 sm:flex-row sm:gap-2">
-                            <span className="text-foreground shrink-0 font-semibold">{pairMatch[1].trim()}:</span>
-                            <span className="text-muted-foreground">{renderInlineFormatting(pairMatch[2].trim())}</span>
+                            <span className="text-foreground shrink-0 sm:max-w-[45%] [overflow-wrap:anywhere] font-semibold">{pairMatch[1].trim()}:</span>
+                            <span className="text-muted-foreground min-w-0 flex-1">{renderInlineFormatting(pairMatch[2].trim())}</span>
                         </div>
                     );
                 }
@@ -77,7 +77,7 @@ export function NoteContent({ content, className }: NoteContentProps) {
                     return (
                         <div key={index} className="flex items-start gap-2 pl-1">
                             <span className="text-primary mt-1.5 size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
-                            <span>{renderInlineFormatting(stripped)}</span>
+                            <span className="min-w-0 flex-1">{renderInlineFormatting(stripped)}</span>
                         </div>
                     );
                 }

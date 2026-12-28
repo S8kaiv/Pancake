@@ -34,17 +34,19 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Subjects', href: '/subjects' },
 ];
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatDuration(minutes: number): string {
     if (minutes < 60) {
-        return `${minutes}m`;
+        return `${fmt(minutes)}m`;
     }
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
-    return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
+    return remainder === 0 ? `${fmt(hours)}h` : `${fmt(hours)}h ${fmt(remainder)}m`;
 }
 
 function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-    return `${count} ${count === 1 ? singular : plural}`;
+    return `${fmt(count)} ${count === 1 ? singular : plural}`;
 }
 
 interface SubjectsIndexProps {
@@ -205,10 +207,10 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
             <Head title="Subjects" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* Compact single-row page header */}
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <p className="eyebrow-mono text-muted-foreground">Learn</p>
-                        <h1 className="mt-1 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Subjects</h1>
+                        <h1 className="mt-1 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Subjects</h1>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                         {(archivedCount > 0 || showArchived) && (
@@ -219,7 +221,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                 className="h-9 rounded-full px-3.5 text-xs"
                                 onClick={toggleShowArchived}
                             >
-                                {showArchived ? 'Hide archived' : `Archived (${archivedCount})`}
+                                {showArchived ? 'Hide archived' : `Archived (${fmt(archivedCount)})`}
                             </Button>
                         )}
                         <Button type="button" size="sm" className="h-9 rounded-full px-3.5 text-xs sm:px-4" onClick={() => setCreateModalOpen(true)}>
@@ -256,7 +258,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                 <div className="flex items-baseline gap-2">
                                     <h2 className="eyebrow-mono text-muted-foreground">Your subjects</h2>
                                     <span className="text-muted-foreground/75 tabular-num text-xs sm:hidden">
-                                        {Math.min(activeSlide + 1, subjects.length + 1)}/{subjects.length + 1}
+                                        {fmt(Math.min(activeSlide + 1, subjects.length + 1))}/{fmt(subjects.length + 1)}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
@@ -330,6 +332,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                                     <div className="min-w-0">
                                                         <Link
                                                             href={route('subjects.show', subject.id)}
+                                                            title={subject.name}
                                                             className="block truncate text-[16px] leading-tight font-bold tracking-[-0.015em] hover:underline"
                                                         >
                                                             {subject.name}
@@ -416,7 +419,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                             <div className="relative z-10 my-4 space-y-3">
                                                 <div className="space-y-1.5">
                                                     <div className="flex items-baseline justify-between gap-2">
-                                                        <span className="eyebrow-mono text-muted-foreground">Focus ({summaryDays}d)</span>
+                                                        <span className="eyebrow-mono text-muted-foreground">Focus ({fmt(summaryDays)}d)</span>
                                                         <div className="tabular-num flex items-baseline gap-1">
                                                             <span className="text-xl leading-none font-bold tracking-[-0.03em]">
                                                                 {formatDuration(subject.weekly_study_minutes)}
@@ -439,21 +442,29 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                                                 </div>
 
                                                 <div className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                                                    <span className="inline-flex items-center gap-1.5 tabular-num">
-                                                        <ClipboardList className="size-3.5 opacity-75" />
-                                                        {pluralize(subject.open_assignments_count, 'assignment')}
+                                                    <span className="inline-flex min-w-0 items-center gap-1.5 tabular-num">
+                                                        <ClipboardList className="size-3.5 shrink-0 opacity-75" />
+                                                        <span className="truncate" title={pluralize(subject.open_assignments_count, 'assignment')}>
+                                                            {pluralize(subject.open_assignments_count, 'assignment')}
+                                                        </span>
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1.5 tabular-num">
-                                                        <CheckSquare className="size-3.5 opacity-75" />
-                                                        {pluralize(subject.open_tasks_count, 'task')}
+                                                    <span className="inline-flex min-w-0 items-center gap-1.5 tabular-num">
+                                                        <CheckSquare className="size-3.5 shrink-0 opacity-75" />
+                                                        <span className="truncate" title={pluralize(subject.open_tasks_count, 'task')}>
+                                                            {pluralize(subject.open_tasks_count, 'task')}
+                                                        </span>
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1.5 tabular-num">
-                                                        <FileText className="size-3.5 opacity-75" />
-                                                        {pluralize(subject.notes_count, 'note')}
+                                                    <span className="inline-flex min-w-0 items-center gap-1.5 tabular-num">
+                                                        <FileText className="size-3.5 shrink-0 opacity-75" />
+                                                        <span className="truncate" title={pluralize(subject.notes_count, 'note')}>
+                                                            {pluralize(subject.notes_count, 'note')}
+                                                        </span>
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1.5 tabular-num">
-                                                        <Timer className="size-3.5 opacity-75" />
-                                                        {pluralize(subject.planned_sessions_count, 'block')}
+                                                    <span className="inline-flex min-w-0 items-center gap-1.5 tabular-num">
+                                                        <Timer className="size-3.5 shrink-0 opacity-75" />
+                                                        <span className="truncate" title={pluralize(subject.planned_sessions_count, 'block')}>
+                                                            {pluralize(subject.planned_sessions_count, 'block')}
+                                                        </span>
                                                     </span>
                                                 </div>
                                             </div>
@@ -486,7 +497,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                             </div>
 
                             {/* Mobile morphing pagination dots */}
-                            <div className="flex items-center justify-center gap-1.5 sm:hidden" role="tablist" aria-label="Subject slides">
+                            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:hidden" role="tablist" aria-label="Subject slides">
                                 {[...subjects.map((s) => ({ key: String(s.id), label: s.name })), { key: 'add', label: 'Add subject' }].map(
                                     (dot, idx) => {
                                         const active = activeSlide === idx;
@@ -512,21 +523,27 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                         {/* Compact semester overview bar */}
                         <Card className="overflow-hidden">
                             <div className="grid grid-cols-2 divide-border/60 sm:grid-cols-4 sm:divide-x">
-                                <div className="border-b border-r border-border/60 p-4 sm:border-b-0 sm:border-r-0">
-                                    <p className="eyebrow-mono text-muted-foreground">Focus ({summaryDays}d)</p>
-                                    <p className="tabular-num mt-1 text-lg font-bold tracking-[-0.02em]">{formatDuration(totalWeeklyMinutes)}</p>
+                                <div className="min-w-0 border-b border-r border-border/60 p-4 sm:border-b-0 sm:border-r-0">
+                                    <p className="eyebrow-mono text-muted-foreground">Focus ({fmt(summaryDays)}d)</p>
+                                    <p className="tabular-num mt-1 break-words text-lg font-bold tracking-[-0.02em]">
+                                        {formatDuration(totalWeeklyMinutes)}
+                                    </p>
                                 </div>
-                                <div className="border-b border-border/60 p-4 sm:border-b-0">
+                                <div className="min-w-0 border-b border-border/60 p-4 sm:border-b-0">
                                     <p className="eyebrow-mono text-muted-foreground">Assignments</p>
-                                    <p className="tabular-num mt-1 text-lg font-bold tracking-[-0.02em]">{totalOpenAssignments} open</p>
+                                    <p className="tabular-num mt-1 break-words text-lg font-bold tracking-[-0.02em]">
+                                        {fmt(totalOpenAssignments)} open
+                                    </p>
                                 </div>
-                                <div className="border-r border-border/60 p-4 sm:border-r-0">
+                                <div className="min-w-0 border-r border-border/60 p-4 sm:border-r-0">
                                     <p className="eyebrow-mono text-muted-foreground">Tasks</p>
-                                    <p className="tabular-num mt-1 text-lg font-bold tracking-[-0.02em]">{totalOpenTasks} open</p>
+                                    <p className="tabular-num mt-1 break-words text-lg font-bold tracking-[-0.02em]">{fmt(totalOpenTasks)} open</p>
                                 </div>
-                                <div className="p-4">
+                                <div className="min-w-0 p-4">
                                     <p className="eyebrow-mono text-muted-foreground">Library</p>
-                                    <p className="tabular-num mt-1 text-lg font-bold tracking-[-0.02em]">{pluralize(totalNotes, 'note')}</p>
+                                    <p className="tabular-num mt-1 break-words text-lg font-bold tracking-[-0.02em]">
+                                        {pluralize(totalNotes, 'note')}
+                                    </p>
                                 </div>
                             </div>
                         </Card>
@@ -536,7 +553,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
 
             {/* Add Subject Modal */}
             <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Add subject</DialogTitle>
                         <DialogDescription>Group coursework, notes, focus blocks, and flashcards under one subject.</DialogDescription>
@@ -581,7 +598,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="subject-target">Weekly study goal</Label>
-                                <span className="text-muted-foreground text-xs">min / {summaryDays}d</span>
+                                <span className="text-muted-foreground text-xs">min / {fmt(summaryDays)}d</span>
                             </div>
                             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
                                 {targetPresets.map((preset) => {
@@ -631,7 +648,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
 
             {/* Edit Subject Modal */}
             <Dialog open={editingSubject !== null} onOpenChange={(open) => !open && setEditingSubject(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Edit subject</DialogTitle>
                         <DialogDescription>Update subject name, color anchor, or weekly study target.</DialogDescription>
@@ -705,7 +722,7 @@ export default function SubjectsIndex({ subjects, archivedCount, showArchived, s
                             <InputError message={editForm.errors.weekly_target_minutes} />
                         </div>
 
-                        <DialogFooter className="gap-2 sm:justify-between">
+                        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
                             {editingSubject && (
                                 <div className="flex items-center gap-1 sm:mr-auto">
                                     <Button
