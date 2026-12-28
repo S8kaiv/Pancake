@@ -40,7 +40,10 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('dashboard', false)
-                ->where('isNewUser', true)
+                ->where('firstSteps.completed_task', false)
+                ->where('firstSteps.completed_focus', false)
+                ->where('firstSteps.notes_and_practice', false)
+                ->where('firstSteps.logged_money', false)
                 ->where('earnedXpToday', 0)
                 ->where('financeSnapshot.accounts_count', 0)
                 ->where('practiceSnapshot.pending_count', 0)
@@ -125,7 +128,10 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('dashboard', false)
-                ->where('isNewUser', false)
+                ->where('firstSteps.completed_task', true)
+                ->where('firstSteps.completed_focus', false)
+                ->where('firstSteps.notes_and_practice', true)
+                ->where('firstSteps.logged_money', true)
                 ->where('earnedXpToday', config('hub.xp.task'))
                 ->has('activeTasks', 0)
                 ->where('practiceSnapshot.pending_count', 1)
@@ -135,6 +141,32 @@ class DashboardTest extends TestCase
                 ->where('financeSnapshot.budgeted_cents', 50_000)
                 ->where('financeSnapshot.budget_spent_cents', 25_000)
                 ->where('financeSnapshot.budget_remaining_cents', 25_000)
+            );
+    }
+
+    public function test_first_steps_tracks_assignment_focus_notes_practice_and_money_independently(): void
+    {
+        $user = User::factory()->create();
+
+        // A note without generated exercises does not complete notes_and_practice yet
+        Note::factory()->for($user)->create();
+
+        // Completing an assignment satisfies completed_task, and a completed study session satisfies completed_focus
+        Assignment::factory()->for($user)->create(['status' => WorkStatus::Completed]);
+        StudySession::factory()->for($user)->create([
+            'status' => StudySessionStatus::Completed,
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dashboard', false)
+                ->where('firstSteps.completed_task', true)
+                ->where('firstSteps.completed_focus', true)
+                ->where('firstSteps.notes_and_practice', false)
+                ->where('firstSteps.logged_money', false)
             );
     }
 }

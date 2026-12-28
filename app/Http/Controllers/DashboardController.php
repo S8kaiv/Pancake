@@ -100,20 +100,20 @@ class DashboardController extends Controller
         $budgetedCents = (int) $budgetedCategories->sum('monthly_budget_cents');
         $budgetSpentCents = (int) $budgetedCategories->sum(fn ($c) => (int) ($c->month_total_cents ?? 0));
 
-        $isNewUser = $subjectsCount === 0
-            && $notesCount === 0
-            && $accountsCount === 0
-            && $todayTasks->isEmpty()
-            && $upcomingAssignments->isEmpty()
-            && $user->tasks()->doesntExist()
-            && $user->assignments()->doesntExist();
+        $firstSteps = [
+            'completed_task' => $user->tasks()->where('status', WorkStatus::Completed->value)->exists()
+                || $user->assignments()->where('status', WorkStatus::Completed->value)->exists(),
+            'completed_focus' => $user->studySessions()->where('status', StudySessionStatus::Completed->value)->exists(),
+            'notes_and_practice' => $notesCount > 0 && $user->exercises()->exists(),
+            'logged_money' => $user->financeTransactions()->exists(),
+        ];
 
         return Inertia::render('dashboard', [
             'gamification' => $gamification->progress($user),
             'earnedXpToday' => (int) $user->xpLogs()
                 ->where('created_at', '>=', $localNow->startOfDay()->utc())
                 ->sum('xp_amount'),
-            'isNewUser' => $isNewUser,
+            'firstSteps' => $firstSteps,
             'subjectsCount' => $subjectsCount,
             'notesCount' => $notesCount,
             'summaryDays' => $summaryDays,

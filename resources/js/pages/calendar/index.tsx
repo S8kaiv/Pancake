@@ -892,6 +892,7 @@ export default function CalendarIndex({
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[364px_minmax(0,1fr)]">
                     {/* Left: Compact Mon–Sun Month Calendar */}
                     <aside
+                        data-tour="calendar-month"
                         aria-label="Month calendar"
                         className="bg-card rounded-[24px] border border-border/55 p-4 lg:sticky lg:top-4"
                     >
@@ -1088,6 +1089,7 @@ export default function CalendarIndex({
                         )}
 
                         <section
+                            data-tour="calendar-agenda"
                             aria-label={agendaMode === 'day' ? `Agenda for ${formatDayHeading(activeDate, today)}` : 'Week agenda'}
                             className="bg-card overflow-hidden rounded-[24px] border border-border/55"
                         >
@@ -1131,7 +1133,7 @@ export default function CalendarIndex({
                             </div>
 
                             {/* Inline Quick-Add Bar */}
-                            <form onSubmit={handleQuickAdd} className="px-4 pb-3 sm:px-5">
+                            <form data-tour="calendar-quick-add" onSubmit={handleQuickAdd} className="px-4 pb-3 sm:px-5">
                                 <div className="surface-tile focus-within:ring-primary/35 rounded-2xl border border-border/45 p-2.5 transition-shadow focus-within:ring-2">
                                     <div className="flex items-center gap-2">
                                         <Plus className="text-muted-foreground size-4 shrink-0" />

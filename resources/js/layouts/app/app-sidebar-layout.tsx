@@ -1,17 +1,21 @@
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
+import { dispatchQuickTour, QuickTour, resolveTourRoute } from '@/components/quick-tour';
 import { GlobalSearch } from '@/components/global-search';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { NotificationBell } from '@/components/notification-bell';
 import { type BreadcrumbItem } from '@/types';
-import { router } from '@inertiajs/react';
-import { WifiOff } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { HelpCircle, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function AppSidebarLayout({ children }: { children: React.ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
+    const page = usePage();
     const [isOffline, setIsOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
     const [failedNavOffline, setFailedNavOffline] = useState(false);
+
+    const hasPageTour = resolveTourRoute(page.url) !== null;
 
     useEffect(() => {
         let reconnectTimer: number | null = null;
@@ -91,11 +95,23 @@ export default function AppSidebarLayout({ children }: { children: React.ReactNo
                         </span>
                     )}
                     <GlobalSearch />
+                    {hasPageTour && (
+                        <button
+                            type="button"
+                            onClick={dispatchQuickTour}
+                            aria-label="Quick tour"
+                            title="Quick tour"
+                            className="pressable text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-9 items-center justify-center rounded-full transition-colors duration-150"
+                        >
+                            <HelpCircle className="size-[18px]" />
+                        </button>
+                    )}
                     <NotificationBell />
                 </div>
                 {children}
             </AppContent>
             <MobileBottomNav />
+            <QuickTour />
         </AppShell>
     );
 }

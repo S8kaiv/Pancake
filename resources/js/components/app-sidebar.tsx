@@ -105,7 +105,7 @@ export function AppSidebar() {
                 </div>
             </SidebarHeader>
 
-            <SidebarContent className="gap-1 overflow-x-hidden">
+            <SidebarContent data-tour="nav-desktop" className="gap-1 overflow-x-hidden">
                 <NavSection items={coreNavItems} />
                 <NavSection label="Learn" items={learnNavItems} bordered />
                 <NavSection label="Life" items={lifeNavItems} bordered />
@@ -113,7 +113,10 @@ export function AppSidebar() {
 
             <SidebarFooter className="gap-2 px-0 pt-3 group-data-[collapsible=icon]:items-center">
                 {/* Expanded Theme toggle */}
-                <div className="flex items-center justify-between border-t border-border/45 px-3 pt-3 pb-1 text-xs group-data-[collapsible=icon]:hidden">
+                <div
+                    data-tour="theme-desktop-expanded"
+                    className="flex items-center justify-between border-t border-border/45 px-3 pt-3 pb-1 text-xs group-data-[collapsible=icon]:hidden"
+                >
                     <span className="text-muted-foreground font-medium">Theme</span>
                     <div className="surface-track inline-flex rounded-full p-0.5">
                         <button
@@ -144,6 +147,7 @@ export function AppSidebar() {
                 {/* Collapsed single Theme toggle icon */}
                 <button
                     type="button"
+                    data-tour="theme-desktop-collapsed"
                     onClick={() => updateAppearance(isDark ? 'light' : 'dark')}
                     aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                     title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

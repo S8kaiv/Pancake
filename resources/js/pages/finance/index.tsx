@@ -531,7 +531,7 @@ export default function FinanceIndex({ accounts, categories, transactions, recur
                 )}
 
                 {/* 2. Unified Money Hero Band (shares Dashboard Progress Band's .hero-material + hairline footer grammar) */}
-                <section aria-label="Balance and monthly budget" className="hero-material overflow-hidden rounded-[24px]">
+                <section data-tour="finance-hero" aria-label="Balance and monthly budget" className="hero-material overflow-hidden rounded-[24px]">
                     <div className="p-5 sm:px-6 sm:py-5">
                         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                             <div className="min-w-0">
@@ -733,16 +733,20 @@ export default function FinanceIndex({ accounts, categories, transactions, recur
                     onSyncBalance={openSyncBalance}
                 />
 
-                <QuickLogCard accounts={accounts} categories={categories} />
+                <div data-tour="finance-quick-log">
+                    <QuickLogCard accounts={accounts} categories={categories} />
+                </div>
 
-                <RecurringCard
-                    recurrings={recurrings}
-                    accounts={accounts}
-                    categories={categories}
-                    currencyCode={currencyCode}
-                    maxAmount={hub.finance.max_amount}
-                    formatMoney={formatMoney}
-                />
+                <div data-tour="finance-recurring">
+                    <RecurringCard
+                        recurrings={recurrings}
+                        accounts={accounts}
+                        categories={categories}
+                        currencyCode={currencyCode}
+                        maxAmount={hub.finance.max_amount}
+                        formatMoney={formatMoney}
+                    />
+                </div>
 
                 <div className="grid items-start gap-5 lg:grid-cols-12">
                     {(() => {

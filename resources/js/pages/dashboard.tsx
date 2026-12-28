@@ -1,3 +1,5 @@
+import { dispatchQuickTour } from '@/components/quick-tour';
+import { CollapsibleReveal } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
 import { SegmentedXpBar, SwipeableRow } from '@/components/motion';
 import { DeadlineCountdown } from '@/components/productivity/deadline-countdown';
@@ -9,6 +11,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import { formatRelativeTime } from '@/lib/format-relative-time';
 import { harmonizeSubjectColor } from '@/lib/material-theme';
+import { cn } from '@/lib/utils';
 import {
     type Assignment,
     type BreadcrumbItem,
@@ -25,11 +28,11 @@ import {
     ArrowRight,
     ArrowUp,
     ArrowUpRight,
-    BookMarked,
     BrainCircuit,
     Check,
     CheckCircle2,
     ClipboardList,
+    Compass,
     FileText,
     Flame,
     Play,
@@ -37,9 +40,10 @@ import {
     Repeat,
     Timer,
     Wallet,
+    X,
     Zap,
 } from 'lucide-react';
-import { type FormEventHandler } from 'react';
+import { type FormEventHandler, useEffect, useMemo, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Today', href: '/dashboard' }];
 
@@ -158,10 +162,17 @@ interface FinanceSnapshot {
     budget_remaining_cents: number;
 }
 
+interface FirstStepsStatus {
+    completed_task: boolean;
+    completed_focus: boolean;
+    notes_and_practice: boolean;
+    logged_money: boolean;
+}
+
 interface DashboardProps {
     gamification: GamificationProgress;
     earnedXpToday: number;
-    isNewUser: boolean;
+    firstSteps: FirstStepsStatus;
     subjectsCount: number;
     notesCount: number;
     summaryDays: number;
@@ -178,7 +189,7 @@ interface DashboardProps {
 export default function Dashboard({
     gamification,
     earnedXpToday,
-    isNewUser,
+    firstSteps,
     subjectsCount,
     notesCount,
     summaryDays,
@@ -201,6 +212,98 @@ export default function Dashboard({
     const nextSessionDotColor = nextSession?.subject
         ? harmonizeSubjectColor(nextSession.subject.color, theme.seed, isDark, theme.harmonize).color
         : null;
+
+    const firstStepsDismissKey = `pancake_first_steps_dismissed_v1:${auth.user.id}`;
+    const firstStepsSeenKey = `pancake_first_steps_seen_v1:${auth.user.id}`;
+
+    const checklistItems = useMemo(
+        () => [
+            {
+                id: 'completed_task',
+                done: firstSteps.completed_task,
+                title: 'Complete a task or assignment',
+                hint: 'Earn your first XP and warm up your streak',
+                href: route('tasks.index'),
+                Icon: CheckCircle2,
+            },
+            {
+                id: 'completed_focus',
+                done: firstSteps.completed_focus,
+                title: 'Finish a focus session',
+                hint: 'Try the study timer and log weekly focus',
+                href: route('study-sessions.index'),
+                Icon: Timer,
+            },
+            {
+                id: 'notes_and_practice',
+                done: firstSteps.notes_and_practice,
+                title: 'Write a note & generate practice cards',
+                hint: notesCount > 0 ? 'Turn your note into flashcard drills' : 'Connect class notes straight to flashcards',
+                href: notesCount > 0 ? route('exercises.index') : route('notes.index'),
+                Icon: FileText,
+            },
+            {
+                id: 'logged_money',
+                done: firstSteps.logged_money,
+                title: 'Log a money entry with Quick Log',
+                hint: 'Try typing naturally like "coffee 120 gcash"',
+                href: route('finance.index'),
+                Icon: Wallet,
+            },
+        ],
+        [firstSteps, notesCount],
+    );
+
+    const completedStepsCount = checklistItems.filter((item) => item.done).length;
+    const allStepsDone = completedStepsCount === checklistItems.length;
+
+    const [firstStepsDismissed, setFirstStepsDismissed] = useState<boolean>(() => {
+        if (typeof window === 'undefined') return false;
+        try {
+            if (localStorage.getItem(firstStepsDismissKey) === '1') return true;
+            // Veteran users who already completed all 4 steps before seeing this card stay uncluttered
+            if (allStepsDone && localStorage.getItem(firstStepsSeenKey) !== '1') return true;
+            return false;
+        } catch {
+            return false;
+        }
+    });
+
+    const dismissFirstSteps = () => {
+        setFirstStepsDismissed(true);
+        try {
+            localStorage.setItem(firstStepsDismissKey, '1');
+            localStorage.removeItem(firstStepsSeenKey);
+        } catch {
+            // Ignore storage errors in private browsing
+        }
+    };
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || firstStepsDismissed) return;
+        try {
+            if (!allStepsDone) {
+                localStorage.setItem(firstStepsSeenKey, '1');
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, [allStepsDone, firstStepsDismissed, firstStepsSeenKey]);
+
+    // Auto-hide smoothly after a brief celebratory pause once all 4 steps are completed
+    useEffect(() => {
+        if (!allStepsDone || firstStepsDismissed) return;
+        const timer = window.setTimeout(() => {
+            setFirstStepsDismissed(true);
+            try {
+                localStorage.setItem(firstStepsDismissKey, '1');
+                localStorage.removeItem(firstStepsSeenKey);
+            } catch {
+                // Ignore storage errors
+            }
+        }, 6500);
+        return () => window.clearTimeout(timer);
+    }, [allStepsDone, firstStepsDismissed, firstStepsDismissKey, firstStepsSeenKey]);
 
     const quickTaskForm = useForm({ title: '' });
 
@@ -289,42 +392,152 @@ export default function Dashboard({
                     </Button>
                 </header>
 
-                {isNewUser && (
-                    <Card className="border-primary/25 bg-[var(--md-primary-container)]/30">
-                        <CardContent className="space-y-3 p-5 sm:p-6">
-                            <div>
-                                <h2 className="text-sm font-semibold">Get started in 3 quick steps</h2>
-                                <p className="text-muted-foreground text-xs">This guide disappears once you add your first item.</p>
-                            </div>
-                            <div className="grid gap-2.5 sm:grid-cols-3">
-                                <Link href={route('subjects.index')} className="bg-card pressable flex items-center gap-3 rounded-2xl border p-3.5">
-                                    <BookMarked className="text-primary size-4.5 shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold">1. Add a subject</p>
-                                        <p className="text-muted-foreground text-xs">Organize classes</p>
+                <CollapsibleReveal open={!firstStepsDismissed} openDuration={0.22} closeDuration={0.2}>
+                    <Card className="border-border/60">
+                        <CardContent className="space-y-3.5 p-4 sm:p-5">
+                            {allStepsDone ? (
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <span
+                                            className="flex size-9 shrink-0 items-center justify-center rounded-full"
+                                            style={{
+                                                backgroundColor: 'color-mix(in srgb, var(--c-ok) 16%, transparent)',
+                                                color: 'var(--c-ok)',
+                                            }}
+                                            aria-hidden="true"
+                                        >
+                                            <CheckCircle2 className="size-4.5" />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold">All 4 first steps done</p>
+                                            <p className="text-muted-foreground text-xs">
+                                                You have the hang of Pancake — you can reopen the quick tour anytime from the ? button.
+                                            </p>
+                                        </div>
                                     </div>
-                                </Link>
-                                <Link href={route('notes.index')} className="bg-card pressable flex items-center gap-3 rounded-2xl border p-3.5">
-                                    <FileText className="text-primary size-4.5 shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold">2. Write a note</p>
-                                        <p className="text-muted-foreground text-xs">Generate flashcards</p>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={dismissFirstSteps}
+                                        className="h-8 shrink-0 rounded-full px-3 text-xs"
+                                    >
+                                        Got it
+                                    </Button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <h2 className="text-[15px] font-semibold tracking-[-0.015em]">First steps</h2>
+                                                <span
+                                                    className="tabular-num rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                                    style={{
+                                                        backgroundColor: 'var(--md-secondary-container)',
+                                                        color: 'var(--md-on-secondary-container)',
+                                                    }}
+                                                >
+                                                    {completedStepsCount} of {checklistItems.length}
+                                                </span>
+                                            </div>
+                                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                                Try the four core flows at your own pace — this card hides itself once you finish.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={dispatchQuickTour}
+                                                className="pressable text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors duration-150"
+                                            >
+                                                <Compass className="size-3.5" />
+                                                <span>Quick tour</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={dismissFirstSteps}
+                                                aria-label="Dismiss first steps checklist"
+                                                className="pressable text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors duration-150"
+                                            >
+                                                <span>Dismiss</span>
+                                                <X className="size-3.5" />
+                                            </button>
+                                        </div>
                                     </div>
-                                </Link>
-                                <Link href={route('finance.index')} className="bg-card pressable flex items-center gap-3 rounded-2xl border p-3.5">
-                                    <Wallet className="text-primary size-4.5 shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold">3. Set up wallets</p>
-                                        <p className="text-muted-foreground text-xs">Track balances</p>
+
+                                    <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                                        {checklistItems.map((item, idx) => (
+                                            <span
+                                                key={item.id}
+                                                className={cn(
+                                                    'h-1.5 rounded-full transition-colors duration-200',
+                                                    idx < completedStepsCount ? 'bg-primary' : 'surface-track',
+                                                )}
+                                            />
+                                        ))}
                                     </div>
-                                </Link>
-                            </div>
+
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {checklistItems.map((item) => {
+                                            const Icon = item.Icon;
+                                            return (
+                                                <Link
+                                                    key={item.id}
+                                                    href={item.href}
+                                                    aria-label={`${item.title}${item.done ? ' (completed)' : ''}`}
+                                                    className={cn(
+                                                        'surface-tile pressable group flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors duration-150 hover:bg-muted/85',
+                                                        item.done && 'opacity-65',
+                                                    )}
+                                                >
+                                                    <span
+                                                        className="flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-200"
+                                                        style={
+                                                            item.done
+                                                                ? {
+                                                                      backgroundColor: 'color-mix(in srgb, var(--c-ok) 18%, transparent)',
+                                                                      color: 'var(--c-ok)',
+                                                                  }
+                                                                : {
+                                                                      backgroundColor: 'color-mix(in srgb, var(--md-primary) 14%, transparent)',
+                                                                      color: 'var(--md-primary)',
+                                                                  }
+                                                        }
+                                                        aria-hidden="true"
+                                                    >
+                                                        {item.done ? <Check className="size-4 stroke-[2.5]" /> : <Icon className="size-4" />}
+                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p
+                                                            className={cn(
+                                                                'truncate text-[13.5px] leading-snug font-semibold tracking-[-0.01em]',
+                                                                item.done && 'text-muted-foreground line-through',
+                                                            )}
+                                                            title={item.title}
+                                                        >
+                                                            {item.title}
+                                                        </p>
+                                                        <p className="text-muted-foreground truncate text-xs" title={item.hint}>
+                                                            {item.hint}
+                                                        </p>
+                                                    </div>
+                                                    {!item.done && (
+                                                        <ArrowRight className="text-muted-foreground/70 group-hover:text-foreground size-3.5 shrink-0 transition-colors duration-150" />
+                                                    )}
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                </>
+                            )}
                         </CardContent>
                     </Card>
-                )}
+                </CollapsibleReveal>
 
                 {/* 2. Unified Progress Band */}
-                <section aria-label="Your progress" className="hero-material overflow-hidden rounded-[24px]">
+                <section data-tour="progress-band" aria-label="Your progress" className="hero-material overflow-hidden rounded-[24px]">
                         <div className="p-5 sm:px-6 sm:py-5">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
@@ -411,6 +624,7 @@ export default function Dashboard({
                 <div className="bg-card text-card-foreground divide-y divide-border/50 rounded-[24px] border border-border/50 @[780px]:grid @[780px]:grid-cols-12 @[780px]:items-stretch @[780px]:gap-4 @[780px]:divide-y-0 @[780px]:border-0 @[780px]:bg-transparent">
                         {/* Today's Tasks */}
                         <section
+                            data-tour="today-focus"
                             aria-labelledby="heading-tasks"
                             className="flex min-w-0 flex-col gap-3.5 p-5 @[780px]:col-span-7 @[780px]:rounded-[24px] @[780px]:border @[780px]:border-border/50 @[780px]:bg-card"
                         >
