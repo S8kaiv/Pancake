@@ -104,7 +104,7 @@ class StudySessionTest extends TestCase
             ->delete(route('study-sessions.destroy', $session))
             ->assertRedirect();
 
-        $this->assertDatabaseMissing('study_sessions', ['id' => $session->id]);
+        $this->assertSoftDeleted('study_sessions', ['id' => $session->id]);
     }
 
     public function test_duration_bounds_and_foreign_ownership_are_enforced(): void

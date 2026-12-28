@@ -152,7 +152,20 @@ class StudySessionController extends Controller
         Gate::authorize('delete', $studySession);
         $studySession->delete();
 
-        return back()->with('success', 'Study session deleted.');
+        return back()
+            ->with('success', 'Study session deleted.')
+            ->with('undo', ['url' => route('study-sessions.restore', $studySession->id), 'label' => 'Undo']);
+    }
+
+    public function restore(StudySession $studySession): RedirectResponse
+    {
+        Gate::authorize('delete', $studySession);
+
+        if ($studySession->trashed()) {
+            $studySession->restore();
+        }
+
+        return back()->with('success', 'Study session restored.');
     }
 
     /**

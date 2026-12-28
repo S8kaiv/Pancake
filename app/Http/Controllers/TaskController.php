@@ -202,7 +202,12 @@ class TaskController extends Controller
 
         $task->update(['due_date' => $validated['due_date']]);
 
-        $message = $validated['due_date'] !== null ? 'Scheduled for Today.' : 'Moved to Inbox.';
+        $today = $request->user()->localNow()->toDateString();
+        $message = match (true) {
+            $validated['due_date'] === null => 'Moved to Inbox.',
+            $validated['due_date'] === $today => 'Scheduled for today.',
+            default => 'Task rescheduled.',
+        };
 
         return back()->with('success', $message);
     }
@@ -212,6 +217,19 @@ class TaskController extends Controller
         Gate::authorize('delete', $task);
         $task->delete();
 
-        return back()->with('success', 'Task deleted.');
+        return back()
+            ->with('success', 'Task deleted.')
+            ->with('undo', ['url' => route('tasks.restore', $task->id), 'label' => 'Undo']);
+    }
+
+    public function restore(Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        if ($task->trashed()) {
+            $task->restore();
+        }
+
+        return back()->with('success', 'Task restored.');
     }
 }

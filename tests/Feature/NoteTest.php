@@ -97,7 +97,7 @@ class NoteTest extends TestCase
             ->delete(route('notes.destroy', $note))
             ->assertRedirect();
 
-        $this->assertDatabaseMissing('notes', ['id' => $note->id]);
+        $this->assertSoftDeleted('notes', ['id' => $note->id]);
     }
 
     public function test_user_cannot_link_foreign_subject_or_modify_another_users_note(): void

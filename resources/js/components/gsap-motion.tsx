@@ -108,13 +108,21 @@ interface CollapsibleRevealProps {
     open: boolean;
     children: React.ReactNode;
     className?: string;
+    openDuration?: number;
+    closeDuration?: number;
 }
 
 /**
  * Interruptible GSAP height + opacity reveal for filter drawers and conditional form fields.
  * Clears height/overflow when open so nested selects and focus rings never clip.
  */
-export function CollapsibleReveal({ open, children, className }: CollapsibleRevealProps) {
+export function CollapsibleReveal({
+    open,
+    children,
+    className,
+    openDuration = 0.44,
+    closeDuration = 0.34,
+}: CollapsibleRevealProps) {
     const ref = React.useRef<HTMLDivElement | null>(null);
     const hasMountedRef = React.useRef(false);
 
@@ -154,7 +162,7 @@ export function CollapsibleReveal({ open, children, className }: CollapsibleReve
                 {
                     height: targetHeight,
                     opacity: 1,
-                    duration: 0.44,
+                    duration: openDuration,
                     ease: GSAP_EASE.out,
                     clearProps: 'height,overflow,opacity',
                 },
@@ -163,7 +171,7 @@ export function CollapsibleReveal({ open, children, className }: CollapsibleReve
             if (reduce) {
                 gsap.to(el, {
                     opacity: 0,
-                    duration: 0.18,
+                    duration: 0.15,
                     ease: 'power2.out',
                     onComplete: () => {
                         gsap.set(el, { display: 'none', height: 0, overflow: 'hidden' });
@@ -176,14 +184,14 @@ export function CollapsibleReveal({ open, children, className }: CollapsibleReve
             gsap.to(el, {
                 height: 0,
                 opacity: 0,
-                duration: 0.34,
+                duration: closeDuration,
                 ease: GSAP_EASE.inOut,
                 onComplete: () => {
                     gsap.set(el, { display: 'none' });
                 },
             });
         }
-    }, [open]);
+    }, [open, openDuration, closeDuration]);
 
     return (
         <div ref={ref} className={className} aria-hidden={!open}>

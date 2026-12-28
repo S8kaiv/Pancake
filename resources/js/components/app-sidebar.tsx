@@ -16,11 +16,12 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookMarked, BrainCircuit, CheckSquare, ClipboardList, FileText, Moon, Palette, Sun, SunMedium, Timer, Wallet } from 'lucide-react';
+import { BookMarked, BrainCircuit, CalendarDays, CheckSquare, ClipboardList, FileText, Moon, Palette, Sun, SunMedium, Timer, Wallet } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const coreNavItems: NavItem[] = [
     { title: 'Today', url: '/dashboard', icon: SunMedium },
+    { title: 'Calendar', url: '/calendar', icon: CalendarDays },
     { title: 'Tasks', url: '/tasks', icon: CheckSquare },
     { title: 'Assignments', url: '/assignments', icon: ClipboardList },
     { title: 'Study sessions', url: '/study-sessions', icon: Timer },

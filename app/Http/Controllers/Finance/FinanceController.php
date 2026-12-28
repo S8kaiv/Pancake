@@ -9,6 +9,7 @@ use App\Http\Requests\Finance\UpdateFinanceTransactionRequest;
 use App\Models\FinanceAccount;
 use App\Models\FinanceTransaction;
 use App\Services\Finance\QuickFinanceParser;
+use App\Services\Finance\RecurringFinanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,9 +21,10 @@ use Inertia\Response;
 
 class FinanceController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, RecurringFinanceService $recurringService): Response
     {
         $user = $request->user();
+        $recurringService->syncDueForUser($user);
         $rawMonth = $request->string('month')->toString();
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $rawMonth) === 1
             ? $rawMonth
@@ -193,10 +195,21 @@ class FinanceController extends Controller
             $query->whereRaw('LOWER(description) LIKE ?', ["%{$escaped}%"]);
         }
 
+        $recurrings = $user->financeRecurrings()
+            ->with([
+                'account:id,name,kind,color',
+                'category:id,name,type,color',
+            ])
+            ->orderByDesc('is_active')
+            ->orderBy('next_run_on')
+            ->latest('id')
+            ->get();
+
         return Inertia::render('finance/index', [
             'accounts' => $accounts,
             'categories' => $categories,
             'transactions' => $query->orderByDesc('occurred_on')->latest('id')->get(),
+            'recurrings' => $recurrings,
             'summary' => [
                 'total_balance_cents' => (int) $accounts->sum('current_balance_cents'),
                 'income_cents' => $incomeCents,
@@ -308,6 +321,22 @@ class FinanceController extends Controller
         Gate::authorize('delete', $transaction);
         $transaction->delete();
 
-        return back()->with('success', 'Transaction deleted.');
+        return back()
+            ->with('success', 'Transaction deleted.')
+            ->with('undo', [
+                'url' => route('finance.transactions.restore', $transaction->id),
+                'label' => 'Undo',
+            ]);
+    }
+
+    public function restore(FinanceTransaction $transaction): RedirectResponse
+    {
+        Gate::authorize('delete', $transaction);
+
+        if ($transaction->trashed()) {
+            $transaction->restore();
+        }
+
+        return back()->with('success', 'Transaction restored.');
     }
 }

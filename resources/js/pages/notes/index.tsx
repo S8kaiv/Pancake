@@ -215,7 +215,6 @@ export default function NotesIndex({ notes, subjects, filters }: NotesIndexProps
     };
 
     const handleDelete = (note: Note) => {
-        if (!window.confirm(`Delete note "${note.title}"?`)) return;
         router.delete(route('notes.destroy', note.id), {
             preserveScroll: true,
             onSuccess: () => {

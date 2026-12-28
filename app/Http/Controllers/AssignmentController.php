@@ -9,6 +9,7 @@ use App\Http\Requests\Assignments\StoreAssignmentRequest;
 use App\Http\Requests\Assignments\UpdateAssignmentRequest;
 use App\Models\Assignment;
 use App\Services\Productivity\CompletionService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -130,11 +131,57 @@ class AssignmentController extends Controller
         return $xp !== null ? $redirect->with('xp', $xp) : $redirect;
     }
 
+    public function reschedule(Request $request, Assignment $assignment): RedirectResponse
+    {
+        Gate::authorize('update', $assignment);
+
+        $validated = $request->validate([
+            'due_date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $user = $request->user();
+        $timezone = $user->localTimezone();
+        $localNow = $user->localNow();
+
+        $hour = 23;
+        $minute = 59;
+
+        if ($assignment->due_at !== null) {
+            $existingLocal = CarbonImmutable::instance($assignment->due_at)->setTimezone($timezone);
+            $hour = $existingLocal->hour;
+            $minute = $existingLocal->minute;
+        }
+
+        $targetLocal = CarbonImmutable::createFromFormat('!Y-m-d', $validated['due_date'], $timezone)
+            ->setTime($hour, $minute, 0);
+
+        if ($validated['due_date'] === $localNow->toDateString() && $targetLocal->lessThan($localNow)) {
+            $targetLocal = $localNow->setTime(23, 59, 0);
+        }
+
+        $assignment->update(['due_at' => $targetLocal->utc()]);
+
+        return back()->with('success', 'Assignment rescheduled.');
+    }
+
     public function destroy(Assignment $assignment): RedirectResponse
     {
         Gate::authorize('delete', $assignment);
         $assignment->delete();
 
-        return back()->with('success', 'Assignment deleted.');
+        return back()
+            ->with('success', 'Assignment deleted.')
+            ->with('undo', ['url' => route('assignments.restore', $assignment->id), 'label' => 'Undo']);
+    }
+
+    public function restore(Assignment $assignment): RedirectResponse
+    {
+        Gate::authorize('delete', $assignment);
+
+        if ($assignment->trashed()) {
+            $assignment->restore();
+        }
+
+        return back()->with('success', 'Assignment restored.');
     }
 }

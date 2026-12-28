@@ -247,7 +247,6 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
     };
 
     const handleDelete = (task: Task) => {
-        if (!window.confirm(`Delete "${task.title}"?`)) return;
         router.delete(route('tasks.destroy', task.id), { preserveScroll: true });
     };
 

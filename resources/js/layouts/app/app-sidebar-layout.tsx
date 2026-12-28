@@ -1,6 +1,7 @@
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
+import { GlobalSearch } from '@/components/global-search';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { NotificationBell } from '@/components/notification-bell';
 import { type BreadcrumbItem } from '@/types';
@@ -89,6 +90,7 @@ export default function AppSidebarLayout({ children }: { children: React.ReactNo
                             {failedNavOffline ? "Offline — can't open this page yet" : 'Offline — changes need a connection'}
                         </span>
                     )}
+                    <GlobalSearch />
                     <NotificationBell />
                 </div>
                 {children}

@@ -216,6 +216,41 @@ export interface FinanceFilters {
     search: string;
 }
 
+export type FinanceRecurringCadence = 'weekly' | 'monthly' | 'yearly';
+
+export interface FinanceRecurring {
+    id: number;
+    user_id: number;
+    finance_account_id: number | null;
+    finance_category_id: number | null;
+    type: 'income' | 'expense';
+    amount_cents: number;
+    description: string;
+    cadence: FinanceRecurringCadence;
+    next_run_on: string;
+    last_run_on: string | null;
+    is_active: boolean;
+    notes: string | null;
+    account?: Pick<FinanceAccount, 'id' | 'name' | 'kind' | 'color'> | null;
+    category?: Pick<FinanceCategory, 'id' | 'name' | 'type' | 'color'> | null;
+}
+
+export interface GlobalSearchResultItem {
+    id: number | string;
+    type: 'task' | 'assignment' | 'note' | 'subject' | 'study_session' | 'transaction';
+    title: string;
+    subtitle: string | null;
+    url: string;
+    color?: string | null;
+    badge?: string | null;
+}
+
+export interface GlobalSearchGroup {
+    key: string;
+    label: string;
+    items: GlobalSearchResultItem[];
+}
+
 export interface Exercise {
     id: number;
     user_id: number;

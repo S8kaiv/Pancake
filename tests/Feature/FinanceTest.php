@@ -86,7 +86,7 @@ class FinanceTest extends TestCase
         $this->actingAs($user)->delete(route('finance.transactions.destroy', $tx))->assertRedirect();
         $this->actingAs($user)->delete(route('finance.categories.destroy', $expenseCategory))->assertRedirect();
 
-        $this->assertDatabaseMissing('finance_transactions', ['id' => $tx->id]);
+        $this->assertSoftDeleted('finance_transactions', ['id' => $tx->id]);
         $this->assertDatabaseMissing('finance_categories', ['id' => $expenseCategory->id]);
     }
 
