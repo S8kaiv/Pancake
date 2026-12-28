@@ -77,7 +77,7 @@
     --md-on-primary-container: #72333a;
     --md-secondary: #765658;
     --md-on-secondary: #ffffff;
-    --md-secondary-container: #ffdadb;
+    --md-secondary-container: #ffe1e2;
     --md-on-secondary-container: #5c3f41;
     --md-tertiary: #775930;
     --md-on-tertiary: #ffffff;
@@ -104,20 +104,20 @@
     --md-on-primary-fixed: #3b0711;
     --md-tertiary-fixed-dim: #e8c08e;
 
-    --md-canvas: var(--md-surface-container);
-    --md-side: var(--md-surface-container-low);
+    --md-canvas: #fdf1f1;
+    --md-side: #fff8f7;
     --md-card: var(--md-surface-container-lowest);
-    --md-tile: var(--md-surface-container-low);
-    --md-track: var(--md-surface-container-high);
+    --md-tile: #faeeee;
+    --md-track: #ece0e0;
     --md-emph: var(--md-inverse-surface);
     --md-emph-on: var(--md-inverse-on-surface);
     --md-acc: var(--md-primary-fixed-dim);
     --md-on-acc: var(--md-on-primary-fixed);
 
-    --hero-a: #fff0f0;
-    --hero-b: #ffdadb;
-    --hero-c: #ffbabf;
-    --hero-d: #e2ba89;
+    --hero-a: #fffbff;
+    --hero-b: #ffe5e6;
+    --hero-c: #ffcacd;
+    --hero-d: #ffd3c9;
 
     --c-warn: #a83725;
     --on-c-warn: #ffffff;
@@ -176,7 +176,7 @@
     --md-on-primary-container: #ffdadb;
     --md-secondary: #e6bdbf;
     --md-on-secondary: #44292b;
-    --md-secondary-container: #5c3f41;
+    --md-secondary-container: #523638;
     --md-on-secondary-container: #ffdadb;
     --md-tertiary: #e8c08e;
     --md-on-tertiary: #432c06;
@@ -203,20 +203,20 @@
     --md-on-primary-fixed: #3b0711;
     --md-tertiary-fixed-dim: #e8c08e;
 
-    --md-canvas: var(--md-surface);
-    --md-side: var(--md-surface-container-low);
-    --md-card: var(--md-surface-container);
-    --md-tile: var(--md-surface-container-high);
-    --md-track: var(--md-surface-container-highest);
-    --md-emph: var(--md-surface-container-highest);
+    --md-canvas: #1a1414;
+    --md-side: #201a1a;
+    --md-card: #241e1e;
+    --md-tile: #2e2727;
+    --md-track: #393232;
+    --md-emph: #393232;
     --md-emph-on: var(--md-on-surface);
     --md-acc: var(--md-primary);
     --md-on-acc: var(--md-on-primary);
 
-    --hero-a: #834047;
-    --hero-b: #72333a;
-    --hero-c: #61252d;
-    --hero-d: #4d340e;
+    --hero-a: #382526;
+    --hero-b: #221c1c;
+    --hero-c: #b56d73;
+    --hero-d: #9b6458;
 
     --c-warn: #ffb4a6;
     --on-c-warn: #660700;
@@ -472,10 +472,46 @@
     }
 }
 
-/* Material You surfaces (end-4 tonal elevation & progress materials) */
+/* Material You surfaces (OKLCH analogous directional lighting + overhead specular edge) */
 .hero-material {
-    background: radial-gradient(120% 150% at 0% 0%, var(--hero-a) 0%, var(--hero-b) 42%, var(--hero-c) 78%, var(--hero-d) 100%);
+    background:
+        radial-gradient(
+            85% 120% at 10% 0% in oklch,
+            color-mix(in oklch, var(--hero-c) 40%, transparent) 0%,
+            color-mix(in oklch, var(--hero-c) 12%, transparent) 42%,
+            color-mix(in oklch, var(--hero-c) 0%, transparent) 72%
+        ),
+        radial-gradient(
+            70% 105% at 92% 100% in oklch,
+            color-mix(in oklch, var(--hero-d) 30%, transparent) 0%,
+            color-mix(in oklch, var(--hero-d) 0%, transparent) 68%
+        ),
+        linear-gradient(180deg in oklch, var(--hero-a) 0%, var(--hero-b) 100%);
     color: var(--md-on-primary-container);
+    border: 1px solid color-mix(in oklch, var(--md-primary) 16%, var(--border));
+    box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.78),
+        0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.dark .hero-material {
+    background:
+        radial-gradient(
+            80% 115% at 12% 0% in oklch,
+            color-mix(in oklch, var(--hero-c) 24%, transparent) 0%,
+            color-mix(in oklch, var(--hero-c) 7%, transparent) 44%,
+            color-mix(in oklch, var(--hero-c) 0%, transparent) 72%
+        ),
+        radial-gradient(
+            65% 95% at 90% 10% in oklch,
+            color-mix(in oklch, var(--hero-d) 14%, transparent) 0%,
+            color-mix(in oklch, var(--hero-d) 0%, transparent) 66%
+        ),
+        linear-gradient(180deg in oklch, var(--hero-a) 0%, var(--hero-b) 100%);
+    border-color: color-mix(in oklch, var(--md-primary) 18%, rgba(255, 255, 255, 0.08));
+    box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
+        0 12px 28px -12px rgba(0, 0, 0, 0.45);
 }
 
 .emph-card {

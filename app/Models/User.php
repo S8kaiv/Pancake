@@ -119,6 +119,11 @@ class User extends Authenticatable
         return $this->hasMany(FinanceTransaction::class);
     }
 
+    public function financeRecurrings(): HasMany
+    {
+        return $this->hasMany(FinanceRecurring::class);
+    }
+
     public function exercises(): HasMany
     {
         return $this->hasMany(Exercise::class);

@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\Finance\FinanceAccountController;
 use App\Http\Controllers\Finance\FinanceCategoryController;
 use App\Http\Controllers\Finance\FinanceController;
+use App\Http\Controllers\Finance\FinanceRecurringController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
@@ -32,6 +35,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('onboarding/skip', [OnboardingController::class, 'skip'])->name('onboarding.skip');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('search', GlobalSearchController::class)->middleware('throttle:60,1')->name('search.index');
+    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::post('calendar/move-overdue', [CalendarController::class, 'moveOverdue'])->name('calendar.move-overdue');
 
     Route::resource('subjects', SubjectController::class)
         ->only(['index', 'show', 'store', 'update', 'destroy']);
@@ -42,6 +48,11 @@ Route::middleware(['auth'])->group(function () {
         ->only(['index', 'store', 'update', 'destroy']);
     Route::patch('assignments/{assignment}/status', [AssignmentController::class, 'updateStatus'])
         ->name('assignments.status');
+    Route::patch('assignments/{assignment}/reschedule', [AssignmentController::class, 'reschedule'])
+        ->name('assignments.reschedule');
+    Route::post('assignments/{assignment}/restore', [AssignmentController::class, 'restore'])
+        ->withTrashed()
+        ->name('assignments.restore');
 
     Route::resource('tasks', TaskController::class)
         ->only(['index', 'store', 'update', 'destroy']);
@@ -49,11 +60,17 @@ Route::middleware(['auth'])->group(function () {
         ->name('tasks.status');
     Route::patch('tasks/{task}/schedule', [TaskController::class, 'schedule'])
         ->name('tasks.schedule');
+    Route::post('tasks/{task}/restore', [TaskController::class, 'restore'])
+        ->withTrashed()
+        ->name('tasks.restore');
 
     Route::resource('notes', NoteController::class)
         ->only(['index', 'store', 'update', 'destroy']);
     Route::patch('notes/{note}/pin', [NoteController::class, 'togglePin'])
         ->name('notes.pin');
+    Route::post('notes/{note}/restore', [NoteController::class, 'restore'])
+        ->withTrashed()
+        ->name('notes.restore');
 
     Route::resource('study-sessions', StudySessionController::class)
         ->only(['index', 'store', 'update', 'destroy']);
@@ -61,6 +78,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('study-sessions.status');
     Route::patch('study-sessions/{study_session}/reschedule', [StudySessionController::class, 'reschedule'])
         ->name('study-sessions.reschedule');
+    Route::post('study-sessions/{study_session}/restore', [StudySessionController::class, 'restore'])
+        ->withTrashed()
+        ->name('study-sessions.restore');
 
     Route::get('finance', [FinanceController::class, 'index'])->name('finance.index');
     Route::post('finance/quick-log', [FinanceController::class, 'quickLog'])->name('finance.quick-log');
@@ -72,6 +92,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('finance/transactions', [FinanceController::class, 'store'])->name('finance.transactions.store');
     Route::patch('finance/transactions/{transaction}', [FinanceController::class, 'update'])->name('finance.transactions.update');
     Route::delete('finance/transactions/{transaction}', [FinanceController::class, 'destroy'])->name('finance.transactions.destroy');
+    Route::post('finance/transactions/{transaction}/restore', [FinanceController::class, 'restore'])
+        ->withTrashed()
+        ->name('finance.transactions.restore');
+    Route::post('finance/recurrings', [FinanceRecurringController::class, 'store'])->name('finance.recurrings.store');
+    Route::patch('finance/recurrings/{recurring}', [FinanceRecurringController::class, 'update'])->name('finance.recurrings.update');
+    Route::patch('finance/recurrings/{recurring}/toggle', [FinanceRecurringController::class, 'toggle'])->name('finance.recurrings.toggle');
+    Route::delete('finance/recurrings/{recurring}', [FinanceRecurringController::class, 'destroy'])->name('finance.recurrings.destroy');
     Route::post('finance/categories', [FinanceCategoryController::class, 'store'])->name('finance.categories.store');
     Route::patch('finance/categories/{category}', [FinanceCategoryController::class, 'update'])->name('finance.categories.update');
     Route::delete('finance/categories/{category}', [FinanceCategoryController::class, 'destroy'])->name('finance.categories.destroy');

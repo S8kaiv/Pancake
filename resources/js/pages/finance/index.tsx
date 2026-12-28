@@ -1,4 +1,5 @@
 import { QuickLogCard } from '@/components/finance/quick-log-card';
+import { RecurringCard } from '@/components/finance/recurring-card';
 import { WalletDeck } from '@/components/finance/wallet-deck';
 import { CollapsibleReveal } from '@/components/gsap-motion';
 import InputError from '@/components/input-error';
@@ -17,6 +18,7 @@ import {
     type FinanceAccountKind,
     type FinanceCategory,
     type FinanceFilters,
+    type FinanceRecurring,
     type FinanceSummary,
     type FinanceTransaction,
     type FinanceType,
@@ -110,11 +112,12 @@ interface FinanceIndexProps {
     accounts: FinanceAccount[];
     categories: FinanceCategory[];
     transactions: FinanceTransaction[];
+    recurrings?: FinanceRecurring[];
     summary: FinanceSummary;
     filters: FinanceFilters;
 }
 
-export default function FinanceIndex({ accounts, categories, transactions, summary, filters }: FinanceIndexProps) {
+export default function FinanceIndex({ accounts, categories, transactions, recurrings = [], summary, filters }: FinanceIndexProps) {
     const { auth, hub } = usePage<SharedData>().props;
     const currencyCode = auth.user.currency_code ?? hub.finance.default_currency;
     const colorPresets = hub.colors;
@@ -332,7 +335,6 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
     };
 
     const handleDeleteTransaction = (tx: FinanceTransaction) => {
-        if (!window.confirm(`Delete "${tx.description}"? Your wallet balance will adjust automatically.`)) return;
         router.delete(route('finance.transactions.destroy', tx.id), { preserveScroll: true });
     };
 
@@ -732,6 +734,15 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                 />
 
                 <QuickLogCard accounts={accounts} categories={categories} />
+
+                <RecurringCard
+                    recurrings={recurrings}
+                    accounts={accounts}
+                    categories={categories}
+                    currencyCode={currencyCode}
+                    maxAmount={hub.finance.max_amount}
+                    formatMoney={formatMoney}
+                />
 
                 <div className="grid items-start gap-5 lg:grid-cols-12">
                     {(() => {

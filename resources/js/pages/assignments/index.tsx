@@ -369,7 +369,6 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
     };
 
     const handleDelete = (assignment: Assignment) => {
-        if (!window.confirm(`Delete assignment "${assignment.title}"? Linked steps and study sessions will stay intact.`)) return;
         router.delete(route('assignments.destroy', assignment.id), {
             preserveScroll: true,
             onSuccess: () => {

@@ -84,6 +84,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'xp' => fn () => $request->session()->get('xp'),
+                'undo' => fn () => $request->session()->get('undo'),
             ],
         ];
     }

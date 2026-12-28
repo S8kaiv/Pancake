@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\Finance\RecurringFinanceService;
 use App\Services\Learning\ExerciseGeneratorService;
 use App\Services\Productivity\CompletionService;
 use App\Services\ReminderService;
@@ -43,6 +44,32 @@ $reminderSchedule = Schedule::command('pancake:send-reminders')
 
 if (in_array(config('cache.default'), ['database', 'redis', 'memcached', 'dynamodb'], true)) {
     $reminderSchedule->onOneServer();
+}
+
+Artisan::command('pancake:post-recurring-finance', function (RecurringFinanceService $recurringService) {
+    $posted = 0;
+    $failed = 0;
+
+    User::query()->chunkById(100, function ($users) use ($recurringService, &$posted, &$failed): void {
+        foreach ($users as $user) {
+            try {
+                $posted += $recurringService->syncDueForUser($user);
+            } catch (Throwable $e) {
+                $failed++;
+                report($e);
+            }
+        }
+    });
+
+    $this->info("Recurring finance synced: {$posted} transaction(s) posted, {$failed} failure(s).");
+})->purpose('Auto-post due recurring bills, subscriptions, and allowances');
+
+$recurringFinanceSchedule = Schedule::command('pancake:post-recurring-finance')
+    ->hourly()
+    ->withoutOverlapping(10);
+
+if (in_array(config('cache.default'), ['database', 'redis', 'memcached', 'dynamodb'], true)) {
+    $recurringFinanceSchedule->onOneServer();
 }
 
 Artisan::command(

@@ -4,6 +4,7 @@ import {
     type MaterialThemeSettings,
     type SchemeVariant,
     type ThemeContrast,
+    WALLPAPER_PRESETS,
 } from '@/lib/material-theme';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -49,12 +50,15 @@ export function loadMaterialTheme(): MaterialThemeSettings {
         const variant = VALID_VARIANTS.includes(parsed.variant as SchemeVariant) ? (parsed.variant as SchemeVariant) : DEFAULT_THEME_SETTINGS.variant;
         const contrast: ThemeContrast = parsed.contrast === 0.5 || parsed.contrast === 1 ? parsed.contrast : 0;
 
+        const rawPresetId = typeof parsed.presetId === 'string' || parsed.presetId === null ? parsed.presetId : DEFAULT_THEME_SETTINGS.presetId;
+        const presetId = rawPresetId !== null && WALLPAPER_PRESETS.some((p) => p.id === rawPresetId) ? rawPresetId : null;
+
         return {
             seed: typeof parsed.seed === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.seed) ? parsed.seed : DEFAULT_THEME_SETTINGS.seed,
             variant,
             contrast,
             harmonize: typeof parsed.harmonize === 'boolean' ? parsed.harmonize : DEFAULT_THEME_SETTINGS.harmonize,
-            presetId: typeof parsed.presetId === 'string' || parsed.presetId === null ? parsed.presetId : DEFAULT_THEME_SETTINGS.presetId,
+            presetId,
         };
     } catch {
         return DEFAULT_THEME_SETTINGS;

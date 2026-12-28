@@ -89,6 +89,19 @@ class NoteController extends Controller
         Gate::authorize('delete', $note);
         $note->delete();
 
-        return back()->with('success', 'Note deleted.');
+        return back()
+            ->with('success', 'Note deleted.')
+            ->with('undo', ['url' => route('notes.restore', $note->id), 'label' => 'Undo']);
+    }
+
+    public function restore(Note $note): RedirectResponse
+    {
+        Gate::authorize('delete', $note);
+
+        if ($note->trashed()) {
+            $note->restore();
+        }
+
+        return back()->with('success', 'Note restored.');
     }
 }

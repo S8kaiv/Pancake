@@ -428,7 +428,6 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
     };
 
     const handleDelete = (session: StudySession) => {
-        if (!window.confirm(`Delete study session "${session.title}"?`)) return;
         if (activeTimer?.sessionId === session.id) {
             setActiveTimer(null);
         }

@@ -21,10 +21,16 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+export interface FlashUndo {
+    url: string;
+    label: string;
+}
+
 export interface FlashData {
     success: string | null;
     error: string | null;
     xp: { awarded: boolean; xp: number; leveled_up: boolean; level: number } | null;
+    undo?: FlashUndo | null;
 }
 
 export interface HubConfig {
