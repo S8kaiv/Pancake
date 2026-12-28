@@ -1,5 +1,6 @@
 import { ensureGsapEases, GSAP_EASE, prefersReducedMotion } from '@/components/gsap-motion';
 import { Button } from '@/components/ui/button';
+import { formatRelativeTime } from '@/lib/format-relative-time';
 import { cn } from '@/lib/utils';
 import { type FinanceAccount, type FinanceAccountKind } from '@/types';
 import gsap from 'gsap';
@@ -14,14 +15,9 @@ const KIND_META: Record<FinanceAccountKind, { label: string; Icon: typeof Landma
 
 function formatSyncedAt(iso: string | null): string {
     if (!iso) return 'Not matched yet';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return 'Matched';
-    const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (diffMins < 1) return 'Matched just now';
-    if (diffMins < 60) return `Matched ${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `Matched ${diffHours}h ago`;
-    return `Matched ${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date)}`;
+    const rel = formatRelativeTime(iso);
+    if (!rel) return 'Matched';
+    return rel === 'Just now' ? 'Matched just now' : `Matched ${rel}`;
 }
 
 interface WalletDeckProps {
@@ -162,11 +158,11 @@ export function WalletDeck({
 
     return (
         <section aria-label="Wallets and bank accounts" className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                     <h2 className="eyebrow-mono text-muted-foreground">Wallets &amp; Bank Accounts</h2>
                     <span className="text-muted-foreground/75 tabular-num text-xs sm:hidden">
-                        {Math.min(activeWalletSlide + 1, accounts.length + 1)}/{accounts.length + 1}
+                        {Math.min(activeWalletSlide + 1, accounts.length + 1).toLocaleString()}/{(accounts.length + 1).toLocaleString()}
                     </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -239,7 +235,9 @@ export function WalletDeck({
                                         <Icon className="size-5" />
                                     </span>
                                     <div className="min-w-0">
-                                        <p className="truncate text-[15px] leading-tight font-bold tracking-[-0.015em]">{account.name}</p>
+                                        <p className="truncate text-[15px] leading-tight font-bold tracking-[-0.015em]" title={account.name}>
+                                            {account.name}
+                                        </p>
                                         <p className="eyebrow-mono text-muted-foreground mt-0.5">{meta.label}</p>
                                     </div>
                                 </div>
@@ -273,10 +271,13 @@ export function WalletDeck({
                                 className="pressable relative z-10 my-4 rounded-xl text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30"
                                 aria-pressed={isSelected}
                             >
-                                <p className="tabular-num truncate text-[28px] leading-none font-bold tracking-[-0.035em]">
+                                <p
+                                    className="tabular-num break-words text-2xl leading-tight font-bold tracking-[-0.035em] sm:text-[28px]"
+                                    title={formatMoney(account.current_balance_cents)}
+                                >
                                     {formatMoney(account.current_balance_cents)}
                                 </p>
-                                <div className="mt-1.5 flex items-center gap-2 text-[11px]">
+                                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
                                     <span className="text-muted-foreground">{formatSyncedAt(account.synced_at)}</span>
                                     <span
                                         className={cn(
@@ -333,7 +334,7 @@ export function WalletDeck({
                 </button>
             </div>
 
-            <div className="flex items-center justify-center gap-1.5 sm:hidden" role="tablist" aria-label="Wallet slides">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:hidden" role="tablist" aria-label="Wallet slides">
                 {[...accounts.map((a) => ({ key: String(a.id), label: a.name })), { key: 'add', label: 'Add wallet' }].map((dot, idx) => {
                     const active = activeWalletSlide === idx;
                     return (

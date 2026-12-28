@@ -145,6 +145,57 @@ class NotificationTest extends TestCase
         $this->assertSame(0, $owner->unreadNotifications()->count());
     }
 
+    public function test_user_can_dismiss_and_clear_notifications_without_them_respawning_same_day(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-26 10:00:00', 'Asia/Manila'));
+
+        try {
+            $owner = User::factory()->create(['timezone' => 'Asia/Manila']);
+            $stranger = User::factory()->create();
+
+            Task::factory()->for($owner)->create([
+                'title' => 'Task one',
+                'due_date' => '2026-12-26',
+                'status' => WorkStatus::Todo,
+            ]);
+            Task::factory()->for($owner)->create([
+                'title' => 'Task two',
+                'due_date' => '2026-12-26',
+                'status' => WorkStatus::Todo,
+            ]);
+
+            $service = app(ReminderService::class);
+            $service->syncForUser($owner);
+            $this->assertSame(2, $owner->notifications()->count());
+
+            $firstId = $owner->notifications()->firstOrFail()->id;
+
+            $this->actingAs($stranger)
+                ->delete(route('notifications.destroy', $firstId))
+                ->assertNotFound();
+
+            $this->actingAs($owner)
+                ->delete(route('notifications.destroy', $firstId))
+                ->assertRedirect();
+
+            $this->assertSame(1, $owner->notifications()->count());
+
+            // Syncing again on the same day must NOT recreate the dismissed alert.
+            $resync = $service->syncForUser($owner);
+            $this->assertSame(0, $resync['created']);
+            $this->assertSame(1, $owner->notifications()->count());
+
+            $this->actingAs($owner)
+                ->delete(route('notifications.clear'))
+                ->assertRedirect();
+
+            $this->assertSame(0, $owner->notifications()->count());
+            $this->assertSame(0, $service->syncForUser($owner)['created']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_user_can_sync_timezone_and_toggle_daily_digest(): void
     {
         $user = User::factory()->create([

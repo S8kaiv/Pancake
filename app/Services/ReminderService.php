@@ -7,9 +7,32 @@ use App\Enums\WorkStatus;
 use App\Models\User;
 use App\Notifications\PancakeReminderNotification;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 
 class ReminderService
 {
+    /**
+     * Remember dismissed notification dedupe keys for 24h so cleared alerts don't immediately respawn on the next sync.
+     *
+     * @param  list<string>  $keys
+     */
+    public function rememberDismissedKeys(User $user, array $keys): void
+    {
+        $cacheKey = $this->dismissedCacheKey($user);
+        $existing = Cache::get($cacheKey, []);
+        $merged = array_values(array_unique([
+            ...(is_array($existing) ? $existing : []),
+            ...$keys,
+        ]));
+
+        Cache::put($cacheKey, array_slice($merged, -100), now()->addDay());
+    }
+
+    private function dismissedCacheKey(User $user): string
+    {
+        return "pancake:dismissed_notifications:{$user->id}";
+    }
+
     /**
      * Sync due/upcoming in-app alerts for a user and optionally send their daily digest email.
      *
@@ -21,10 +44,12 @@ class ReminderService
         $now = CarbonImmutable::now($tz);
         $today = $now->toDateString();
 
+        $dismissedKeys = Cache::get($this->dismissedCacheKey($user), []);
         $existingKeys = $user->notifications()
             ->where('created_at', '>=', now()->subDays(2))
             ->pluck('data')
             ->map(fn ($data) => is_array($data) ? ($data['dedupe_key'] ?? null) : null)
+            ->merge(is_array($dismissedKeys) ? $dismissedKeys : [])
             ->filter()
             ->flip();
 

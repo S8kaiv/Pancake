@@ -34,11 +34,14 @@ export function DeadlineCountdown({ dueAt, completed = false, className }: Deadl
     const absDays = Math.ceil(Math.abs(diffMs) / 86_400_000);
 
     if (diffMs < 0) {
-        const label = absHours < 24 ? `Overdue by ${absHours}h` : `Overdue by ${absDays}d`;
+        const label = absHours < 24 ? `Overdue by ${absHours.toLocaleString()}h` : `Overdue by ${absDays.toLocaleString()}d`;
 
         return (
-            <Badge variant="outline" className={cn('border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300', className)}>
-                <AlertTriangle className="mr-1 size-3" />
+            <Badge
+                variant="outline"
+                className={cn('tabular-num border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300', className)}
+            >
+                <AlertTriangle className="mr-1 size-3 shrink-0" />
                 {label}
             </Badge>
         );
@@ -49,24 +52,25 @@ export function DeadlineCountdown({ dueAt, completed = false, className }: Deadl
     if (diffMs < 3_600_000) {
         label = 'Due in < 1h';
     } else if (absHours < 24) {
-        label = `Due in ${absHours}h`;
+        label = `Due in ${absHours.toLocaleString()}h`;
     } else if (absDays === 1) {
         label = 'Due tomorrow';
     } else {
-        label = `Due in ${absDays} days`;
+        label = `Due in ${absDays.toLocaleString()} days`;
     }
 
     return (
         <Badge
             variant="outline"
             className={cn(
+                'tabular-num',
                 dueSoon
                     ? 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
                     : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
                 className,
             )}
         >
-            <Clock className="mr-1 size-3" />
+            <Clock className="mr-1 size-3 shrink-0" />
             {label}
         </Badge>
     );

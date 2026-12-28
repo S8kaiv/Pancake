@@ -151,7 +151,7 @@ export function QuickLogCard({ accounts, categories }: QuickLogCardProps) {
     return (
         <Card>
             <CardContent className="space-y-3 p-5 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                         <p className="eyebrow-mono text-muted-foreground">Quick log</p>
                         <p className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">Type naturally or paste an SMS</p>
@@ -162,7 +162,7 @@ export function QuickLogCard({ accounts, categories }: QuickLogCardProps) {
                             onValueChange={(v) => quickForm.setData('finance_account_id', v === 'auto' ? '' : v)}
                         >
                             <SelectTrigger
-                                className="surface-tile h-8 w-auto shrink-0 gap-1.5 rounded-full border-0 px-3 text-xs font-medium"
+                                className="surface-tile h-8 w-auto max-w-[160px] shrink-0 gap-1.5 rounded-full border-0 px-3 text-xs font-medium"
                                 aria-label="Default wallet for quick log"
                             >
                                 <SelectValue placeholder="Auto wallet" />
@@ -270,9 +270,11 @@ export function QuickLogCard({ accounts, categories }: QuickLogCardProps) {
                             key={example}
                             type="button"
                             onClick={() => quickForm.setData('entry', example)}
-                            className="pressable surface-tile text-muted-foreground hover:text-foreground shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150"
+                            className="pressable surface-tile text-muted-foreground hover:text-foreground inline-flex max-w-[240px] shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150"
                         >
-                            {example}
+                            <span className="truncate" title={example}>
+                                {example}
+                            </span>
                         </button>
                     ))}
                 </div>

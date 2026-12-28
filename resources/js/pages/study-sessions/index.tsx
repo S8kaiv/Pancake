@@ -88,22 +88,31 @@ function toIsoString(localDateTime: string): string {
     return Number.isNaN(date.getTime()) ? localDateTime : date.toISOString();
 }
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatScheduledAt(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
+    const includeYear = date.getFullYear() !== new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+        ...(includeYear ? { year: 'numeric' as const } : {}),
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(date);
 }
 
 function formatDuration(minutes: number): string {
     if (minutes <= 0) return '0m';
-    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60) return `${fmt(minutes)}m`;
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
-    return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
+    return remainder === 0 ? `${fmt(hours)}h` : `${fmt(hours)}h ${remainder}m`;
 }
 
 function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-    return `${count} ${count === 1 ? singular : plural}`;
+    return `${fmt(count)} ${count === 1 ? singular : plural}`;
 }
 
 function isPastDue(session: StudySession): boolean {
@@ -319,13 +328,14 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
     };
 
     const scheduleSuggestion = (suggestion: StudySuggestion, autoStart = false) => {
+        const title = suggestion.title.slice(0, 160);
         if (autoStart) {
-            pendingAutoStartTitleRef.current = suggestion.title;
+            pendingAutoStartTitleRef.current = title;
         }
         router.post(
             route('study-sessions.store'),
             {
-                title: suggestion.title,
+                title,
                 subject_id: suggestion.subject_id,
                 assignment_id: suggestion.assignment_id,
                 scheduled_at: autoStart ? new Date().toISOString() : toIsoString(defaultLocalDateTimeInput()),
@@ -503,6 +513,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                     <button type="button" onClick={() => openEditModal(session)} className="min-w-0 flex-1 space-y-1 text-left">
                         <div className="flex items-center gap-2">
                             <span
+                                title={session.title}
                                 className={cn(
                                     'truncate text-[15px] leading-snug font-semibold tracking-[-0.015em]',
                                     (completed || skipped) && 'text-muted-foreground',
@@ -523,9 +534,11 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
 
                         <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
                             {session.subject && subjectTone && (
-                                <span className="text-foreground/85 inline-flex items-center gap-1.5 font-medium">
+                                <span className="text-foreground/85 inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium">
                                     <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: subjectTone.color }} />
-                                    <span className="max-w-[130px] truncate">{session.subject.name}</span>
+                                    <span className="max-w-[130px] truncate" title={session.subject.name}>
+                                        {session.subject.name}
+                                    </span>
                                 </span>
                             )}
                             {session.subject && <span className="opacity-45">·</span>}
@@ -542,9 +555,11 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                     : formatDuration(session.duration_minutes)}
                             </span>
                             {session.assignment && (
-                                <Badge variant="outline" className="ml-0.5 max-w-40 text-[10px] font-normal">
+                                <Badge variant="outline" className="ml-0.5 max-w-full text-[10px] font-normal sm:max-w-44">
                                     <ClipboardList className="mr-1 size-2.5 shrink-0" />
-                                    <span className="truncate">{session.assignment.title}</span>
+                                    <span className="truncate" title={session.assignment.title}>
+                                        {session.assignment.title}
+                                    </span>
                                 </Badge>
                             )}
                         </div>
@@ -579,7 +594,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                 </div>
 
                 {pastDue && (
-                    <div className="flex items-center gap-2 pl-12">
+                    <div className="flex flex-wrap items-center gap-2 pl-12">
                         <button
                             type="button"
                             onClick={() => handleQuickReschedule(session, 'later_today')}
@@ -605,10 +620,10 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
             <Head title="Study sessions" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* 1. Compact single-row page header */}
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="eyebrow-mono text-muted-foreground">Focus · +{hub.xp.study_session} XP</p>
-                        <h1 className="mt-0.5 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Study sessions</h1>
+                        <p className="eyebrow-mono text-muted-foreground">Focus · +{fmt(hub.xp.study_session)} XP</p>
+                        <h1 className="mt-0.5 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Study sessions</h1>
                     </div>
                     <Button
                         type="button"
@@ -637,13 +652,13 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                             </span>
                                             {nextPlanned.subject && (
                                                 <span
-                                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                                                    className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                                                     style={{
                                                         backgroundColor: 'color-mix(in srgb, var(--md-on-primary-container) 12%, transparent)',
                                                     }}
                                                 >
                                                     <span
-                                                        className="size-1.5 rounded-full"
+                                                        className="size-1.5 shrink-0 rounded-full"
                                                         style={{
                                                             backgroundColor: harmonizeSubjectColor(
                                                                 nextPlanned.subject.color,
@@ -653,11 +668,15 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                                             ).color,
                                                         }}
                                                     />
-                                                    {nextPlanned.subject.name}
+                                                    <span className="truncate" title={nextPlanned.subject.name}>
+                                                        {nextPlanned.subject.name}
+                                                    </span>
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] sm:text-2xl">{nextPlanned.title}</h2>
+                                        <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] [overflow-wrap:anywhere] sm:text-2xl">
+                                            {nextPlanned.title}
+                                        </h2>
                                         <p className="inline-flex items-center gap-1.5 text-xs opacity-80 tabular-num">
                                             <CalendarClock className="size-3.5" />
                                             {formatScheduledAt(nextPlanned.scheduled_at)} · {formatDuration(nextPlanned.duration_minutes)}
@@ -697,14 +716,14 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                             <span className="eyebrow-mono opacity-75">Ready when you are</span>
                                             {heroSuggestion.subject_name && (
                                                 <span
-                                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                                                    className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                                                     style={{
                                                         backgroundColor: 'color-mix(in srgb, var(--md-on-primary-container) 12%, transparent)',
                                                     }}
                                                 >
                                                     {heroSuggestion.subject_color && (
                                                         <span
-                                                            className="size-1.5 rounded-full"
+                                                            className="size-1.5 shrink-0 rounded-full"
                                                             style={{
                                                                 backgroundColor: harmonizeSubjectColor(
                                                                     heroSuggestion.subject_color,
@@ -715,13 +734,17 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                                             }}
                                                         />
                                                     )}
-                                                    {heroSuggestion.subject_name}
+                                                    <span className="truncate" title={heroSuggestion.subject_name}>
+                                                        {heroSuggestion.subject_name}
+                                                    </span>
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] sm:text-2xl">{heroSuggestion.title}</h2>
+                                        <h2 className="text-xl leading-snug font-bold tracking-[-0.025em] [overflow-wrap:anywhere] sm:text-2xl">
+                                            {heroSuggestion.title}
+                                        </h2>
                                         <p className="text-xs opacity-80">
-                                            {formatDuration(heroSuggestion.duration_minutes)} deep focus · +{hub.xp.study_session} XP on completion
+                                            {formatDuration(heroSuggestion.duration_minutes)} deep focus · +{fmt(hub.xp.study_session)} XP on completion
                                         </p>
                                     </div>
 
@@ -805,23 +828,27 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                 backgroundColor: 'color-mix(in srgb, var(--md-on-primary-container) 5%, transparent)',
                             }}
                         >
-                            <div className="px-4 py-3 sm:px-6">
+                            <div className="min-w-0 px-3 py-3 sm:px-6">
                                 <p className="eyebrow-mono opacity-70">Focused</p>
-                                <p className="tabular-num mt-0.5 text-sm font-bold sm:text-base">{formatDuration(totalFocusedMinutes)}</p>
+                                <p className="tabular-num mt-0.5 text-sm font-bold break-words sm:text-base">
+                                    {formatDuration(totalFocusedMinutes)}
+                                </p>
                             </div>
                             <div
-                                className="border-l px-4 py-3 sm:px-6"
+                                className="min-w-0 border-l px-3 py-3 sm:px-6"
                                 style={{ borderColor: 'color-mix(in srgb, var(--md-on-primary-container) 14%, transparent)' }}
                             >
                                 <p className="eyebrow-mono opacity-70">Completed</p>
-                                <p className="tabular-num mt-0.5 text-sm font-bold sm:text-base">{pluralize(completedSessions.length, 'block')}</p>
+                                <p className="tabular-num mt-0.5 text-sm font-bold break-words sm:text-base">
+                                    {pluralize(completedSessions.length, 'block')}
+                                </p>
                             </div>
                             <div
-                                className="border-l px-4 py-3 sm:px-6"
+                                className="min-w-0 border-l px-3 py-3 sm:px-6"
                                 style={{ borderColor: 'color-mix(in srgb, var(--md-on-primary-container) 14%, transparent)' }}
                             >
                                 <p className="eyebrow-mono opacity-70">Queued</p>
-                                <p className="tabular-num mt-0.5 text-sm font-bold sm:text-base">
+                                <p className="tabular-num mt-0.5 text-sm font-bold break-words sm:text-base">
                                     {totalPlannedMinutes > 0 ? formatDuration(totalPlannedMinutes) : 'None'}
                                 </p>
                             </div>
@@ -836,7 +863,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                         <section aria-label="More focus ideas" className="space-y-2.5 lg:order-2 lg:col-span-5">
                             <div className="flex items-center justify-between px-0.5">
                                 <h2 className="eyebrow-mono text-muted-foreground">More focus ideas</h2>
-                                <span className="text-muted-foreground/75 tabular-num text-xs">{secondarySuggestions.length}</span>
+                                <span className="text-muted-foreground/75 tabular-num text-xs">{fmt(secondarySuggestions.length)}</span>
                             </div>
                             <ul className="space-y-2">
                                 {secondarySuggestions.map((suggestion) => {
@@ -862,7 +889,9 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                             </button>
 
                                             <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm leading-snug font-semibold">{suggestion.title}</p>
+                                                <p className="truncate text-sm leading-snug font-semibold" title={suggestion.title}>
+                                                    {suggestion.title}
+                                                </p>
                                                 <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
                                                     {suggestion.subject_name && (
                                                         <>
@@ -872,7 +901,9 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                                                     style={{ backgroundColor: tone.color }}
                                                                 />
                                                             )}
-                                                            <span className="truncate">{suggestion.subject_name}</span>
+                                                            <span className="truncate" title={suggestion.subject_name}>
+                                                                {suggestion.subject_name}
+                                                            </span>
                                                             <span className="opacity-45">·</span>
                                                         </>
                                                     )}
@@ -925,7 +956,9 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                         )}
                                     >
                                         Planned
-                                        <span className="tabular-num opacity-75">{plannedSessions.length}</span>
+                                        <span className="tabular-num opacity-75" title={`${fmt(plannedSessions.length)} items`}>
+                                            {plannedSessions.length > 999 ? '999+' : plannedSessions.length}
+                                        </span>
                                     </button>
                                     <button
                                         type="button"
@@ -940,7 +973,9 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                         )}
                                     >
                                         History
-                                        <span className="tabular-num opacity-75">{historySessions.length}</span>
+                                        <span className="tabular-num opacity-75" title={`${fmt(historySessions.length)} items`}>
+                                            {historySessions.length > 999 ? '999+' : historySessions.length}
+                                        </span>
                                     </button>
                                 </div>
                             </div>
@@ -953,7 +988,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                             onValueChange={handleSearchChange}
                                             placeholder="Search sessions…"
                                             aria-label="Search study sessions"
-                                            className="h-9 flex-1"
+                                            containerClassName="h-9 min-w-0 flex-1"
                                         />
 
                                         <button
@@ -983,7 +1018,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                                 value={filters.subject_id || 'all'}
                                                 onValueChange={(v) => applyFilters({ subject_id: v === 'all' ? '' : v })}
                                             >
-                                                <SelectTrigger aria-label="Filter by subject" className="h-9 flex-1 rounded-full text-xs">
+                                                <SelectTrigger aria-label="Filter by subject" className="h-9 min-w-0 flex-1 rounded-full text-xs">
                                                     <SelectValue placeholder="All subjects" />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -1036,7 +1071,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                                 <div className="flex items-center gap-2">
                                                     <h3 className="eyebrow-mono text-muted-foreground">{group.label}</h3>
                                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[10px] leading-none font-semibold">
-                                                        {group.items.length}
+                                                        {fmt(group.items.length)}
                                                     </span>
                                                 </div>
                                                 <ul className="space-y-2">{group.items.map(renderSessionRow)}</ul>
@@ -1046,7 +1081,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                 )
                             ) : historySessions.length === 0 ? (
                                 <p className="text-muted-foreground py-8 text-center text-sm">
-                                    No completed blocks yet. Finish your first focus timer to log it here for +{hub.xp.study_session} XP.
+                                    No completed blocks yet. Finish your first focus timer to log it here for +{fmt(hub.xp.study_session)} XP.
                                 </p>
                             ) : (
                                 <ul className="space-y-2">{historySessions.map(renderSessionRow)}</ul>
@@ -1138,7 +1173,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="session-duration">Focus length</Label>
                                 <span className="text-muted-foreground tabular-num text-xs">
-                                    {minMinutes}–{maxMinutes} min
+                                    {fmt(minMinutes)}–{fmt(maxMinutes)} min
                                 </span>
                             </div>
                             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
@@ -1223,7 +1258,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-session-subject">Subject</Label>
                                 <Select
                                     value={editForm.data.subject_id || 'none'}
@@ -1244,7 +1279,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                 <InputError message={editForm.errors.subject_id} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-session-status">Status</Label>
                                 <Select value={editForm.data.status} onValueChange={(v) => editForm.setData('status', v as StudySessionStatus)}>
                                     <SelectTrigger id="edit-session-status">
@@ -1261,7 +1296,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-session-scheduled-at">Scheduled date &amp; time</Label>
                                 <Input
                                     id="edit-session-scheduled-at"
@@ -1273,7 +1308,7 @@ export default function StudySessionsIndex({ studySessions, subjects, suggestion
                                 <InputError message={editForm.errors.scheduled_at} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-session-duration">Duration (minutes)</Label>
                                 <Input
                                     id="edit-session-duration"

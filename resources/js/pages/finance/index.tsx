@@ -70,6 +70,8 @@ function centsToInput(cents: number | null | undefined): string {
     return (cents / 100).toFixed(2).replace(/\.00$/, '');
 }
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatDateGroupLabel(ymd: string): string {
     const today = todayLocalYmd();
     if (ymd === today) return 'Today';
@@ -78,9 +80,14 @@ function formatDateGroupLabel(ymd: string): string {
     const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
     if (ymd === yesterday) return 'Yesterday';
     const date = new Date(`${ymd}T00:00:00`);
-    return Number.isNaN(date.getTime())
-        ? ymd
-        : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', weekday: 'short' }).format(date);
+    if (Number.isNaN(date.getTime())) return ymd;
+    const includeYear = date.getFullYear() !== new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        weekday: 'short',
+        ...(includeYear ? { year: 'numeric' } : {}),
+    }).format(date);
 }
 
 function formatMonthLabel(ym: string): string {
@@ -459,7 +466,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             <Head title="Money" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* 1. Clean single-row header: Title on left, compact Month switcher on right */}
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <div className="eyebrow-mono text-muted-foreground flex items-center gap-1.5">
                             <span>Life</span>
@@ -473,7 +480,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 <Settings2 className="size-3" />
                             </Link>
                         </div>
-                        <h1 className="mt-0.5 text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Money</h1>
+                        <h1 className="mt-0.5 pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Money</h1>
                     </div>
 
                     <div className="surface-tile flex shrink-0 items-center rounded-full border border-border/60 p-0.5">
@@ -527,11 +534,11 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <p className="eyebrow-mono opacity-75">
+                                    <p className="eyebrow-mono opacity-75 [overflow-wrap:anywhere]">
                                         {selectedAccount
                                             ? `${selectedAccount.name} · ${KIND_META[selectedAccount.kind].label}`
                                             : accounts.length > 0
-                                              ? `Total balance · ${accounts.length} ${accounts.length === 1 ? 'wallet' : 'wallets'}`
+                                              ? `Total balance · ${fmt(accounts.length)} ${accounts.length === 1 ? 'wallet' : 'wallets'}`
                                               : 'Total balance'}
                                     </p>
                                     {selectedAccount && (
@@ -565,7 +572,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
 
                                 {unlinkedMonthCount > 0 && (
                                     <p className="mt-1.5 text-[11px] opacity-70">
-                                        {unlinkedMonthCount} {unlinkedMonthCount === 1 ? 'entry' : 'entries'} this month not linked to an active wallet
+                                        {fmt(unlinkedMonthCount)} {unlinkedMonthCount === 1 ? 'entry' : 'entries'} this month not linked to an active wallet
                                     </p>
                                 )}
                             </div>
@@ -619,25 +626,31 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                             backgroundColor: 'color-mix(in srgb, var(--md-on-primary-container) 5%, transparent)',
                         }}
                     >
-                        <div className="min-w-0 px-5 py-3.5 sm:px-6 lg:col-span-3">
+                        <div className="min-w-0 px-4 py-3.5 sm:px-6 lg:col-span-3">
                             <span className="eyebrow-mono flex items-center gap-1 opacity-70">
                                 <ArrowUpRight className="size-3" />
                                 Money in
                             </span>
-                            <span className="tabular-num mt-0.5 block truncate text-base font-bold sm:text-lg">
+                            <span
+                                className="tabular-num mt-0.5 block break-words text-sm leading-snug font-bold sm:text-lg"
+                                title={formatMoney(summary.income_cents)}
+                            >
                                 {formatMoney(summary.income_cents)}
                             </span>
                         </div>
 
                         <div
-                            className="min-w-0 border-l px-5 py-3.5 sm:px-6 lg:col-span-3"
+                            className="min-w-0 border-l px-4 py-3.5 sm:px-6 lg:col-span-3"
                             style={{ borderColor: 'color-mix(in srgb, var(--md-on-primary-container) 12%, transparent)' }}
                         >
                             <span className="eyebrow-mono flex items-center gap-1 opacity-70">
                                 <ArrowDownRight className="size-3" />
                                 Money out
                             </span>
-                            <span className="tabular-num mt-0.5 block truncate text-base font-bold sm:text-lg">
+                            <span
+                                className="tabular-num mt-0.5 block break-words text-sm leading-snug font-bold sm:text-lg"
+                                title={formatMoney(summary.expense_cents)}
+                            >
                                 {formatMoney(summary.expense_cents)}
                             </span>
                         </div>
@@ -679,9 +692,9 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     <p className="text-[11px] opacity-75">
                                         {cappedByBalance
                                             ? availableCashCents === 0
-                                                ? `No wallet balance · ${formatMoney(summary.budget_remaining_cents)} cap left (${overallBudgetPct}% spent)`
-                                                : `Capped by balance · ${formatMoney(summary.budget_remaining_cents)} cap left (${overallBudgetPct}% spent)`
-                                            : `${formatMoney(summary.budget_spent_cents)} of ${formatMoney(summary.budgeted_cents)} cap spent (${overallBudgetPct}%)`}
+                                                ? `No wallet balance · ${formatMoney(summary.budget_remaining_cents)} cap left (${fmt(overallBudgetPct)}% spent)`
+                                                : `Capped by balance · ${formatMoney(summary.budget_remaining_cents)} cap left (${fmt(overallBudgetPct)}% spent)`
+                                            : `${formatMoney(summary.budget_spent_cents)} of ${formatMoney(summary.budgeted_cents)} cap spent (${fmt(overallBudgetPct)}%)`}
                                     </p>
                                 </div>
                             ) : (
@@ -758,7 +771,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
                                             <p className="eyebrow-mono text-muted-foreground">Budgets &amp; Categories</p>
-                                            <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">
+                                            <CardTitle className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]">
                                                 {selectedAccount ? `${selectedAccount.name} breakdown` : 'Monthly breakdown'}
                                             </CardTitle>
                                         </div>
@@ -793,7 +806,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                         >
                                             <span>Spending</span>
                                             {expenseCategories.length > 0 && (
-                                                <span className="tabular-num opacity-70">{expenseCategories.length}</span>
+                                                <span className="tabular-num opacity-70">{fmt(expenseCategories.length)}</span>
                                             )}
                                         </button>
                                         <button
@@ -810,7 +823,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                         >
                                             <span>Money in</span>
                                             {incomeCategories.length > 0 && (
-                                                <span className="tabular-num opacity-70">{incomeCategories.length}</span>
+                                                <span className="tabular-num opacity-70">{fmt(incomeCategories.length)}</span>
                                             )}
                                         </button>
                                     </div>
@@ -855,7 +868,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                                     className="size-2.5 shrink-0 rounded-full"
                                                                                     style={{ backgroundColor: cat.color }}
                                                                                 />
-                                                                                <span className="truncate text-[14px] font-semibold tracking-[-0.01em]">
+                                                                                <span className="truncate text-[14px] font-semibold tracking-[-0.01em]" title={cat.name}>
                                                                                     {cat.name}
                                                                                 </span>
                                                                             </div>
@@ -866,7 +879,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                                     color: barColor,
                                                                                 }}
                                                                             >
-                                                                                {pct}%
+                                                                                {fmt(pct)}%
                                                                             </span>
                                                                         </div>
 
@@ -950,7 +963,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                                 className="size-2.5 shrink-0 rounded-full"
                                                                                 style={{ backgroundColor: cat.color }}
                                                                             />
-                                                                            <span className="truncate text-[14px] font-medium">{cat.name}</span>
+                                                                            <span className="truncate text-[14px] font-medium" title={cat.name}>{cat.name}</span>
                                                                         </div>
                                                                         <span className="tabular-num shrink-0 text-[15px] font-bold">
                                                                             −{formatMoney(spent)}
@@ -1063,7 +1076,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                         }}
                                                         className="pressable surface-tile text-muted-foreground hover:text-foreground flex w-full items-center justify-between rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-150"
                                                     >
-                                                        <span>View all {expenseCategories.length} spending categories</span>
+                                                        <span>View all {fmt(expenseCategories.length)} spending categories</span>
                                                         <ChevronRight className="size-3.5" />
                                                     </button>
                                                 )}
@@ -1092,7 +1105,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                         className="size-2.5 shrink-0 rounded-full"
                                                                         style={{ backgroundColor: cat.color }}
                                                                     />
-                                                                    <span className="truncate text-[14px] font-medium">{cat.name}</span>
+                                                                    <span className="truncate text-[14px] font-medium" title={cat.name}>{cat.name}</span>
                                                                 </div>
                                                                 <span className="tabular-num shrink-0 text-[15px] font-bold text-emerald-600 dark:text-emerald-400">
                                                                     +{formatMoney(received)}
@@ -1200,7 +1213,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                     }}
                                                     className="pressable surface-tile text-muted-foreground hover:text-foreground flex w-full items-center justify-between rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-150"
                                                 >
-                                                    <span>View all {incomeCategories.length} money-in categories</span>
+                                                    <span>View all {fmt(incomeCategories.length)} money-in categories</span>
                                                     <ChevronRight className="size-3.5" />
                                                 </button>
                                             )}
@@ -1216,7 +1229,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                             <div className="flex items-baseline justify-between gap-2">
                                 <div className="flex items-baseline gap-2">
                                     <CardTitle className="text-base">Recent Activity</CardTitle>
-                                    <span className="text-muted-foreground tabular-num text-xs">{transactions.length}</span>
+                                    <span className="text-muted-foreground tabular-num text-xs">{fmt(transactions.length)}</span>
                                 </div>
                                 {hasListFilters && (
                                     <Button type="button" variant="ghost" size="sm" className="h-7 px-2.5 text-xs" onClick={clearListFilters}>
@@ -1329,7 +1342,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                             <CollapsibleReveal open={filtersOpen} className="sm:hidden">
                                 <div className="grid grid-cols-2 gap-2 pt-0.5">
                                     <Select value={filters.account_id || 'all'} onValueChange={(v) => applyFilters({ account_id: v === 'all' ? '' : v })}>
-                                        <SelectTrigger className="h-9 rounded-xl text-xs" aria-label="Filter by wallet">
+                                        <SelectTrigger className="h-9 min-w-0 rounded-xl text-xs" aria-label="Filter by wallet">
                                             <SelectValue placeholder="All Wallets" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1346,7 +1359,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                         value={filters.category_id || 'all'}
                                         onValueChange={(v) => applyFilters({ category_id: v === 'all' ? '' : v })}
                                     >
-                                        <SelectTrigger className="h-9 rounded-xl text-xs" aria-label="Filter by category">
+                                        <SelectTrigger className="h-9 min-w-0 rounded-xl text-xs" aria-label="Filter by category">
                                             <SelectValue placeholder="All Categories" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1423,9 +1436,9 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                 </span>
 
                                                                 <div className="min-w-0 flex-1">
-                                                                    <p className="truncate text-[14px] font-medium leading-snug">{tx.description}</p>
+                                                                    <p className="truncate text-[14px] font-medium leading-snug" title={tx.description}>{tx.description}</p>
                                                                     {metaLabel && (
-                                                                        <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 truncate text-xs">
+                                                                        <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 truncate text-xs" title={metaLabel}>
                                                                             {metaDotColor && (
                                                                                 <span
                                                                                     className="size-1.5 shrink-0 rounded-full"
@@ -1436,7 +1449,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                         </p>
                                                                     )}
                                                                     {tx.notes && (
-                                                                        <p className="text-muted-foreground/80 mt-0.5 truncate text-[11px]">
+                                                                        <p className="text-muted-foreground/80 mt-0.5 truncate text-[11px]" title={tx.notes}>
                                                                             {tx.notes}
                                                                         </p>
                                                                     )}
@@ -1494,7 +1507,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </div>
 
             <Dialog open={logModalOpen} onOpenChange={setLogModalOpen}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>Log Money</DialogTitle>
                         <DialogDescription>Record spending, money received, or move money between your wallets.</DialogDescription>
@@ -1532,7 +1545,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="tx-amount">Amount ({currencyCode})</Label>
                                 <Input
                                     id="tx-amount"
@@ -1548,7 +1561,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={txForm.errors.amount} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="tx-date">Date</Label>
                                 <Input
                                     id="tx-date"
@@ -1563,7 +1576,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
 
                         {txForm.data.type === 'transfer' ? (
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="tx-from-account">From Wallet</Label>
                                     <Select value={txForm.data.finance_account_id} onValueChange={(v) => txForm.setData('finance_account_id', v)}>
                                         <SelectTrigger id="tx-from-account">
@@ -1579,7 +1592,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     </Select>
                                     <InputError message={txForm.errors.finance_account_id} />
                                 </div>
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="tx-to-account">To Wallet</Label>
                                     <Select value={txForm.data.transfer_account_id} onValueChange={(v) => txForm.setData('transfer_account_id', v)}>
                                         <SelectTrigger id="tx-to-account">
@@ -1600,7 +1613,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                             </div>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="tx-account">Wallet / Bank</Label>
                                     <Select
                                         value={txForm.data.finance_account_id || 'none'}
@@ -1620,7 +1633,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     </Select>
                                     <InputError message={txForm.errors.finance_account_id} />
                                 </div>
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="tx-category">Category</Label>
                                     <Select
                                         value={txForm.data.finance_category_id || 'none'}
@@ -1683,7 +1696,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={accountModalOpen} onOpenChange={setAccountModalOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Add Wallet or Bank Account</DialogTitle>
                         <DialogDescription>Pick a quick template or name your own, then enter your current balance.</DialogDescription>
@@ -1716,7 +1729,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="acc-name">Wallet Name</Label>
                                 <Input
                                     id="acc-name"
@@ -1728,7 +1741,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={accountForm.errors.name} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="acc-kind">Type</Label>
                                 <Select value={accountForm.data.kind} onValueChange={(v) => accountForm.setData('kind', v as FinanceAccountKind)}>
                                     <SelectTrigger id="acc-kind">
@@ -1787,10 +1800,10 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={syncingAccount !== null} onOpenChange={(open) => !open && setSyncingAccount(null)}>
-                <DialogContent className="sm:max-w-sm">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>Update {syncingAccount?.name} Balance</DialogTitle>
-                        <DialogDescription>
+                        <DialogTitle className="[overflow-wrap:anywhere]">Update {syncingAccount?.name} Balance</DialogTitle>
+                        <DialogDescription className="[overflow-wrap:anywhere]">
                             Enter the exact amount shown in your {syncingAccount?.name} app right now. Your monthly spending totals stay untouched.
                         </DialogDescription>
                     </DialogHeader>
@@ -1820,14 +1833,14 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={editingAccount !== null} onOpenChange={(open) => !open && setEditingAccount(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Edit Wallet</DialogTitle>
                         <DialogDescription>Rename or change the type and color of this wallet.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleUpdateAccount} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-acc-name">Wallet Name</Label>
                                 <Input
                                     id="edit-acc-name"
@@ -1838,7 +1851,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={editAccountForm.errors.name} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-acc-kind">Type</Label>
                                 <Select
                                     value={editAccountForm.data.kind}
@@ -1887,14 +1900,14 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={categoryModalOpen} onOpenChange={setCategoryModalOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>New Category</DialogTitle>
                         <DialogDescription>Group your spending or income and add an optional monthly cap.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleCreateCategory} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="cat-name">Category Name</Label>
                                 <Input
                                     id="cat-name"
@@ -1906,7 +1919,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={categoryForm.errors.name} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="cat-type">Type</Label>
                                 <Select value={categoryForm.data.type} onValueChange={(v) => categoryForm.setData('type', v as 'income' | 'expense')}>
                                     <SelectTrigger id="cat-type">
@@ -1968,14 +1981,14 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={editingCategory !== null} onOpenChange={(open) => !open && setEditingCategory(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Edit Category</DialogTitle>
                         <DialogDescription>Update name, type, color, or monthly budget cap.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleUpdateCategory} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-cat-name">Name</Label>
                                 <Input
                                     id="edit-cat-name"
@@ -1986,7 +1999,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={editCategoryForm.errors.name} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-cat-type">Type</Label>
                                 <Select
                                     value={editCategoryForm.data.type}
@@ -2067,14 +2080,14 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
             </Dialog>
 
             <Dialog open={editingTransaction !== null} onOpenChange={(open) => !open && setEditingTransaction(null)}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>Edit Activity</DialogTitle>
                         <DialogDescription>Adjust the amount, wallet, category, date, or description.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleUpdateTransaction} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-tx-type">Type</Label>
                                 <Select
                                     value={editTxForm.data.type}
@@ -2102,7 +2115,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-tx-amount">Amount ({currencyCode})</Label>
                                 <Input
                                     id="edit-tx-amount"
@@ -2127,7 +2140,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 </p>
                             ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="edit-tx-from">From Wallet</Label>
                                     <Select
                                         value={editTxForm.data.finance_account_id}
@@ -2146,7 +2159,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                     </Select>
                                     <InputError message={editTxForm.errors.finance_account_id} />
                                 </div>
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="edit-tx-to">To Wallet</Label>
                                     <Select
                                         value={editTxForm.data.transfer_account_id}
@@ -2171,7 +2184,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                             )
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="edit-tx-account">Wallet / Bank</Label>
                                     <Select
                                         value={editTxForm.data.finance_account_id || 'none'}
@@ -2190,7 +2203,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="space-y-1.5">
+                                <div className="min-w-0 space-y-1.5">
                                     <Label htmlFor="edit-tx-category">Category</Label>
                                     <Select
                                         value={editTxForm.data.finance_category_id || 'none'}
@@ -2214,7 +2227,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                         )}
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-tx-description">Description</Label>
                                 <Input
                                     id="edit-tx-description"
@@ -2225,7 +2238,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                 />
                                 <InputError message={editTxForm.errors.description} />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="edit-tx-date">Date</Label>
                                 <Input
                                     id="edit-tx-date"
@@ -2288,7 +2301,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                     if (!open) setCategorySearch('');
                 }}
             >
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>All categories</DialogTitle>
                         <DialogDescription>
@@ -2333,7 +2346,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                             )}
                                         >
                                             <span>Spending</span>
-                                            <span className="tabular-num opacity-70">{expenseCount}</span>
+                                            <span className="tabular-num opacity-70">{fmt(expenseCount)}</span>
                                         </button>
                                         <button
                                             type="button"
@@ -2351,7 +2364,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                             )}
                                         >
                                             <span>Money in</span>
-                                            <span className="tabular-num opacity-70">{incomeCount}</span>
+                                            <span className="tabular-num opacity-70">{fmt(incomeCount)}</span>
                                         </button>
                                     </div>
 
@@ -2406,13 +2419,13 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                             }}
                                                             className="flex w-full flex-col gap-1.5 py-2 text-left transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.99]"
                                                         >
-                                                            <div className="flex items-center justify-between gap-3">
+                                                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                                 <div className="flex min-w-0 items-center gap-2.5">
                                                                     <span
                                                                         className="size-2.5 shrink-0 rounded-full"
                                                                         style={{ backgroundColor: cat.color }}
                                                                     />
-                                                                    <span className="truncate text-[14px] font-medium">{cat.name}</span>
+                                                                    <span className="truncate text-[14px] font-medium" title={cat.name}>{cat.name}</span>
                                                                     {pct !== null && (
                                                                         <span
                                                                             className="tabular-num shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
@@ -2421,7 +2434,7 @@ export default function FinanceIndex({ accounts, categories, transactions, summa
                                                                                 color: barColor,
                                                                             }}
                                                                         >
-                                                                            {pct}%
+                                                                            {fmt(pct)}%
                                                                         </span>
                                                                     )}
                                                                 </div>

@@ -77,11 +77,22 @@ function toIsoOrNull(localDateTime: string): string | null {
     return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function formatDueCompact(iso: string | null): string {
     if (!iso) return 'No deadline';
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return 'No deadline';
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
+    const options: Intl.DateTimeFormatOptions = {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    };
+    if (date.getFullYear() !== new Date().getFullYear()) {
+        options.year = 'numeric';
+    }
+    return new Intl.DateTimeFormat(undefined, options).format(date);
 }
 
 function formatShortCountdown(iso: string | null): string | null {
@@ -90,16 +101,16 @@ function formatShortCountdown(iso: string | null): string | null {
     if (Number.isNaN(diffMs)) return null;
     if (diffMs < 0) return 'Overdue';
     const hours = Math.ceil(diffMs / 3_600_000);
-    if (hours < 24) return `${hours}h left`;
+    if (hours < 24) return `${fmt(hours)}h left`;
     const days = Math.ceil(diffMs / 86_400_000);
-    return `${days}d left`;
+    return `${fmt(days)}d left`;
 }
 
 function formatDuration(minutes: number): string {
-    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60) return `${fmt(minutes)}m`;
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
-    return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
+    return remainder === 0 ? `${fmt(hours)}h` : `${fmt(hours)}h ${remainder}m`;
 }
 
 function isOverdue(assignment: Assignment): boolean {
@@ -302,7 +313,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
         setMobileSheetAssignmentId(null);
         setSchedulingAssignment(assignment);
         scheduleForm.setData({
-            title: `Work on: ${assignment.title}`,
+            title: `Work on: ${assignment.title}`.slice(0, 160),
             subject_id: assignment.subject_id ? String(assignment.subject_id) : '',
             assignment_id: String(assignment.id),
             scheduled_at: defaultNextHourInput(),
@@ -441,10 +452,10 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                 >
                     <div className="min-w-0 flex-1 space-y-1">
                         {/* Title + single subtle urgency/status cue */}
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-start justify-between gap-2">
                             <span
                                 className={cn(
-                                    'text-[15px] leading-snug font-semibold tracking-[-0.015em]',
+                                    'min-w-0 text-[15px] leading-snug font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]',
                                     completed && 'text-muted-foreground line-through',
                                 )}
                             >
@@ -487,9 +498,11 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         {/* Single quiet dot-separated metadata line */}
                         <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
                             {assignment.subject && subjectTone && (
-                                <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
+                                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-foreground/85">
                                     <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: subjectTone.color }} />
-                                    <span className="truncate max-w-[140px]">{assignment.subject.name}</span>
+                                    <span className="truncate max-w-[140px]" title={assignment.subject.name}>
+                                        {assignment.subject.name}
+                                    </span>
                                 </span>
                             )}
                             {assignment.subject && assignment.due_at && <span className="opacity-45">·</span>}
@@ -526,7 +539,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                     />
                                 </div>
                                 <span className="text-muted-foreground tabular-num text-[11px] font-medium">
-                                    {completedSteps}/{totalSteps} steps
+                                    {fmt(completedSteps)}/{fmt(totalSteps)} {totalSteps === 1 ? 'step' : 'steps'}
                                 </span>
                             </div>
                         )}
@@ -562,11 +575,13 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                     <div className="flex flex-wrap items-center gap-1.5">
                         {assignment.subject && subjectTone && (
                             <span
-                                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                                 style={{ backgroundColor: subjectTone.container, color: subjectTone.onContainer }}
                             >
-                                <span className="size-1.5 rounded-full" style={{ backgroundColor: subjectTone.color }} />
-                                {assignment.subject.name}
+                                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: subjectTone.color }} />
+                                <span className="truncate" title={assignment.subject.name}>
+                                    {assignment.subject.name}
+                                </span>
                             </span>
                         )}
                         <DeadlineCountdown dueAt={assignment.due_at} completed={completed} />
@@ -575,7 +590,12 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         </span>
                     </div>
 
-                    <h2 className={cn('text-lg leading-snug font-bold tracking-[-0.02em]', completed && 'text-muted-foreground line-through')}>
+                    <h2
+                        className={cn(
+                            'text-lg leading-snug font-bold tracking-[-0.02em] [overflow-wrap:anywhere]',
+                            completed && 'text-muted-foreground line-through',
+                        )}
+                    >
                         {assignment.title}
                     </h2>
 
@@ -593,7 +613,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                     </div>
 
                     {assignment.description && (
-                        <p className="surface-tile text-muted-foreground rounded-2xl p-3.5 text-xs leading-relaxed whitespace-pre-line">
+                        <p className="surface-tile text-muted-foreground max-h-40 overflow-y-auto rounded-2xl p-3.5 text-xs leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
                             {assignment.description}
                         </p>
                     )}
@@ -651,7 +671,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         </span>
                         {subtasks.length > 0 && (
                             <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                                {completedSteps}/{subtasks.length}
+                                {fmt(completedSteps)}/{fmt(subtasks.length)}
                             </span>
                         )}
                     </div>
@@ -677,7 +697,12 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                                 onCheckedChange={(checked) => handleToggleStep(step, checked === true)}
                                                 aria-label={`Toggle step "${step.title}"`}
                                             />
-                                            <span className={cn('min-w-0 flex-1 leading-snug', stepDone && 'text-muted-foreground line-through')}>
+                                            <span
+                                                className={cn(
+                                                    'min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]',
+                                                    stepDone && 'text-muted-foreground line-through',
+                                                )}
+                                            >
                                                 {step.title}
                                             </span>
                                         </li>
@@ -758,10 +783,10 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
             <Head title="Planner · Assignments" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* Compact single-row page header */}
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="eyebrow-mono text-muted-foreground">Planner · +{hub.xp.assignment} XP</p>
-                        <h1 className="mt-0.5 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">Assignments</h1>
+                        <p className="eyebrow-mono text-muted-foreground">Planner · +{fmt(hub.xp.assignment)} XP</p>
+                        <h1 className="mt-0.5 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">Assignments</h1>
                     </div>
                     <div className="surface-track inline-flex shrink-0 rounded-full p-1">
                         <Link
@@ -787,7 +812,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                     <div className="mt-0.5 flex items-center gap-2">
                                         <CardTitle className="text-[15px] font-semibold tracking-[-0.015em]">Your assignments</CardTitle>
                                         <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                            {assignments.length}
+                                            {fmt(assignments.length)}
                                         </span>
                                     </div>
                                 </div>
@@ -810,7 +835,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                     onValueChange={handleSearchChange}
                                     placeholder="Search assignments…"
                                     aria-label="Search assignments"
-                                    className="h-9 flex-1"
+                                    containerClassName="h-9 min-w-0 flex-1"
                                 />
                                 <button
                                     type="button"
@@ -876,7 +901,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                             <CollapsibleReveal open={filtersOpen}>
                                 <div className="grid gap-2 pt-0.5 sm:grid-cols-2">
                                     <Select value={filters.priority || 'all'} onValueChange={(v) => applyFilters({ priority: v === 'all' ? '' : v })}>
-                                        <SelectTrigger aria-label="Filter by priority" className="h-9 rounded-full text-xs">
+                                        <SelectTrigger aria-label="Filter by priority" className="h-9 min-w-0 rounded-full text-xs">
                                             <SelectValue placeholder="All priorities" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -892,7 +917,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                         value={filters.subject_id || 'all'}
                                         onValueChange={(v) => applyFilters({ subject_id: v === 'all' ? '' : v })}
                                     >
-                                        <SelectTrigger aria-label="Filter by subject" className="h-9 rounded-full text-xs">
+                                        <SelectTrigger aria-label="Filter by subject" className="h-9 min-w-0 rounded-full text-xs">
                                             <SelectValue placeholder="All subjects" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -917,7 +942,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                     <p className="text-muted-foreground max-w-xs text-sm">
                                         {hasActiveFilters
                                             ? 'No assignments match your current filter.'
-                                            : `No assignments tracked yet. Add your next deadline for +${hub.xp.assignment} XP.`}
+                                            : `No assignments tracked yet. Add your next deadline for +${fmt(hub.xp.assignment)} XP.`}
                                     </p>
                                     {!hasActiveFilters && (
                                         <Button type="button" size="sm" className="mt-1 rounded-full" onClick={() => setCreateModalOpen(true)}>
@@ -934,7 +959,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                                 <div className="flex items-center gap-2">
                                                     <h3 className="eyebrow-mono text-muted-foreground">{group.label}</h3>
                                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[10px] leading-none font-semibold">
-                                                        {group.items.length}
+                                                        {fmt(group.items.length)}
                                                     </span>
                                                 </div>
                                             )}
@@ -985,7 +1010,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                 <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>New assignment</DialogTitle>
-                        <DialogDescription>Track a deadline, priority, and effort estimate. Earns +{hub.xp.assignment} XP on completion.</DialogDescription>
+                        <DialogDescription>Track a deadline, priority, and effort estimate. Earns +{fmt(hub.xp.assignment)} XP on completion.</DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={handleCreate} className="space-y-4">
@@ -1003,7 +1028,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="assignment-subject">Subject</Label>
                                 <Select
                                     value={createForm.data.subject_id || 'none'}
@@ -1024,7 +1049,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                 <InputError message={createForm.errors.subject_id} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="assignment-priority">Priority</Label>
                                 <Select value={createForm.data.priority} onValueChange={(v) => createForm.setData('priority', v as Priority)}>
                                     <SelectTrigger id="assignment-priority">
@@ -1119,12 +1144,12 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
 
             {/* Schedule Focus Block Modal */}
             <Dialog open={schedulingAssignment !== null} onOpenChange={(open) => !open && setSchedulingAssignment(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Schedule study block</DialogTitle>
                         <DialogDescription>
                             Link a focused session directly to{' '}
-                            <span className="text-foreground font-medium">{schedulingAssignment?.title}</span>.
+                            <span className="text-foreground font-medium [overflow-wrap:anywhere]">{schedulingAssignment?.title}</span>.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1223,7 +1248,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-assignment-subject">Subject</Label>
                                 <Select
                                     value={editForm.data.subject_id || 'none'}
@@ -1244,7 +1269,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                 <InputError message={editForm.errors.subject_id} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-assignment-priority">Priority</Label>
                                 <Select value={editForm.data.priority} onValueChange={(v) => editForm.setData('priority', v as Priority)}>
                                     <SelectTrigger id="edit-assignment-priority">
@@ -1260,7 +1285,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                 <InputError message={editForm.errors.priority} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-assignment-status">Status</Label>
                                 <Select value={editForm.data.status} onValueChange={(v) => editForm.setData('status', v as WorkStatus)}>
                                     <SelectTrigger id="edit-assignment-status">
@@ -1277,7 +1302,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-assignment-due-at">Due date &amp; time</Label>
                                 <Input
                                     id="edit-assignment-due-at"
@@ -1288,7 +1313,7 @@ export default function AssignmentsIndex({ assignments, subjects, filters }: Ass
                                 <InputError message={editForm.errors.due_at} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-assignment-estimated">Estimated effort (minutes)</Label>
                                 <Input
                                     id="edit-assignment-estimated"

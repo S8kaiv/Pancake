@@ -66,6 +66,8 @@ const CADENCE_OPTIONS: { value: TaskRecurrence; label: string }[] = [
     { value: 'monthly', label: 'Monthly' },
 ];
 
+const fmt = (n: number): string => n.toLocaleString();
+
 function todayLocalYmd(): string {
     const now = new Date();
     const year = now.getFullYear();
@@ -258,7 +260,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
 
     const emptyCopy: Record<TaskViewTab, string> = {
         today: 'Nothing left for Today! Capture a quick action above or pull an item from Inbox & Later.',
-        habits: `No recurring habits yet. Pick Daily, Weekly, or Monthly above to build a consistent routine (+${hub.xp.task} XP each).`,
+        habits: `No recurring habits yet. Pick Daily, Weekly, or Monthly above to build a consistent routine (+${fmt(hub.xp.task)} XP each).`,
         inbox: 'Inbox is clear. Dump quick errands here with "Inbox" selected and pull them into Today when ready.',
         completed: 'No completed actions yet. Check off an item in Today or Habits to earn XP.',
     };
@@ -267,10 +269,10 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Planner · Tasks & Habits" />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
-                <header className="flex items-end justify-between gap-3">
+                <header className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="eyebrow-mono text-muted-foreground">Planner · +{hub.xp.task} XP</p>
-                        <h1 className="mt-0.5 truncate text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">
+                        <p className="eyebrow-mono text-muted-foreground">Planner · +{fmt(hub.xp.task)} XP</p>
+                        <h1 className="mt-0.5 truncate pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[32px]">
                             Tasks &amp; Habits
                         </h1>
                     </div>
@@ -292,7 +294,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                 {/* Unified Spotlight-style Quick Capture Composer (matches Today & Money Quick Log) */}
                 <Card>
                     <CardContent className="space-y-3 p-5 sm:p-5">
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                                 <p className="eyebrow-mono text-muted-foreground">Quick capture</p>
                                 <p className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em]">
@@ -350,7 +352,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                             <InputError message={captureForm.errors.title} />
 
                             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                                <div className="surface-track grid w-full grid-cols-4 items-center gap-0.5 rounded-full p-0.5 sm:inline-flex sm:w-auto">
+                                <div className="surface-track grid w-full grid-cols-2 items-center gap-0.5 rounded-2xl p-0.5 min-[380px]:grid-cols-4 min-[380px]:rounded-full sm:inline-flex sm:w-auto">
                                     {CADENCE_OPTIONS.map((opt) => {
                                         const active = captureForm.data.recurrence === opt.value;
                                         return (
@@ -433,7 +435,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                             <div className="flex items-center gap-2">
                                 <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Your list</h2>
                                 <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none">
-                                    {tasks.length}
+                                    {fmt(tasks.length)}
                                 </span>
                             </div>
                             {hasListFilters && (
@@ -531,6 +533,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                         <Icon className="size-3.5" />
                                         {tab.label}
                                         <span
+                                            title={`${fmt(tab.count)} items`}
                                             className={cn(
                                                 'tabular-num rounded-full px-1.5 py-0.5 text-[10.5px] leading-none',
                                                 active
@@ -538,7 +541,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                     : 'surface-track',
                                             )}
                                         >
-                                            {tab.count}
+                                            {tab.count > 999 ? '999+' : fmt(tab.count)}
                                         </span>
                                     </button>
                                 );
@@ -547,7 +550,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
 
                         {activeView === 'habits' && (
                             <CardDescription>
-                                Rolling {consistencyDays}-day consistency tracks steady automaticity—missing a single day never wipes your progress.
+                                Rolling {fmt(consistencyDays)}-day consistency tracks steady automaticity—missing a single day never wipes your progress.
                             </CardDescription>
                         )}
                     </CardHeader>
@@ -608,10 +611,10 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                             onClick={() => openEditModal(task)}
                                                             className="min-w-0 flex-1 space-y-1.5 text-left focus-visible:outline-hidden"
                                                         >
-                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                                                 <span
                                                                     className={cn(
-                                                                        'text-[14px] leading-snug font-medium tracking-[-0.01em]',
+                                                                        'text-[14px] leading-snug font-medium tracking-[-0.01em] [overflow-wrap:anywhere]',
                                                                         completed && 'text-muted-foreground line-through',
                                                                     )}
                                                                 >
@@ -640,7 +643,10 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                             </div>
 
                                                             {task.description && (
-                                                                <p className="text-muted-foreground text-xs">
+                                                                <p
+                                                                    className="text-muted-foreground line-clamp-2 text-xs [overflow-wrap:anywhere]"
+                                                                    title={task.description}
+                                                                >
                                                                     {isHabit && <span className="font-semibold">Cue: </span>}
                                                                     {task.description}
                                                                 </p>
@@ -651,10 +657,10 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                                     <div className="text-muted-foreground flex items-center justify-between text-[11px]">
                                                                         <span className="inline-flex items-center gap-1">
                                                                             <TrendingUp className="size-3" />
-                                                                            {consistencyDays}-day consistency
+                                                                            {fmt(consistencyDays)}-day consistency
                                                                         </span>
                                                                         <span className="text-foreground tabular-num font-semibold">
-                                                                            {task.habit_consistency.completions}/{task.habit_consistency.expected} (
+                                                                            {fmt(task.habit_consistency.completions)}/{fmt(task.habit_consistency.expected)} (
                                                                             {task.habit_consistency.pct}%)
                                                                         </span>
                                                                     </div>
@@ -670,14 +676,16 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
                                                                 {task.subject && tones && (
                                                                     <span
-                                                                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
+                                                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
                                                                         style={{
                                                                             backgroundColor: `color-mix(in srgb, ${tones.container} 65%, transparent)`,
                                                                             color: tones.onContainer,
                                                                         }}
                                                                     >
-                                                                        <span className="size-1.5 rounded-full" style={{ backgroundColor: tones.color }} />
-                                                                        {task.subject.name}
+                                                                        <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: tones.color }} />
+                                                                        <span className="truncate" title={task.subject.name}>
+                                                                            {task.subject.name}
+                                                                        </span>
                                                                     </span>
                                                                 )}
                                                                 {isHabit && (
@@ -687,9 +695,11 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                                                     </span>
                                                                 )}
                                                                 {task.assignment && (
-                                                                    <span className="surface-track text-muted-foreground inline-flex max-w-44 items-center gap-1 rounded-full px-2 py-0.5 font-medium">
+                                                                    <span className="surface-track text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 font-medium sm:max-w-48">
                                                                         <ClipboardList className="size-2.5 shrink-0" />
-                                                                        <span className="truncate">{task.assignment.title}</span>
+                                                                        <span className="truncate" title={task.assignment.title}>
+                                                                            {task.assignment.title}
+                                                                        </span>
                                                                     </span>
                                                                 )}
                                                                 {task.priority !== 'medium' && <PriorityBadge priority={task.priority} />}
@@ -771,7 +781,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
             </div>
 
             <Dialog open={editingTask !== null} onOpenChange={(open) => !open && setEditingTask(null)}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>{editForm.data.recurrence !== 'none' ? 'Edit Habit' : 'Edit Action'}</DialogTitle>
                         <DialogDescription>Adjust title, trigger cue, schedule, cadence, or priority.</DialogDescription>
@@ -791,7 +801,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-task-subject">Subject</Label>
                                 <Select
                                     value={editForm.data.subject_id || 'none'}
@@ -812,7 +822,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                 <InputError message={editForm.errors.subject_id} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-task-priority">Priority</Label>
                                 <Select value={editForm.data.priority} onValueChange={(v) => editForm.setData('priority', v as Priority)}>
                                     <SelectTrigger id="edit-task-priority">
@@ -830,7 +840,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-task-due-date">Scheduled Date (Optional)</Label>
                                 <Input
                                     id="edit-task-due-date"
@@ -841,7 +851,7 @@ export default function TasksIndex({ tasks, subjects, filters, counts, consisten
                                 <InputError message={editForm.errors.due_date} />
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="min-w-0 space-y-2">
                                 <Label htmlFor="edit-task-recurrence">Cadence</Label>
                                 <Select value={editForm.data.recurrence} onValueChange={(v) => editForm.setData('recurrence', v as TaskRecurrence)}>
                                     <SelectTrigger id="edit-task-recurrence">

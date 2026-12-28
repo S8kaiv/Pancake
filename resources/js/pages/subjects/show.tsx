@@ -28,27 +28,45 @@ import {
     Zap,
 } from 'lucide-react';
 
+const fmt = (n: number): string => n.toLocaleString();
+
+function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+    return `${fmt(count)} ${count === 1 ? singular : plural}`;
+}
+
 function formatDuration(minutes: number): string {
     if (minutes < 60) {
-        return `${minutes}m`;
+        return `${fmt(minutes)}m`;
     }
     const hours = Math.floor(minutes / 60);
     const remainder = minutes % 60;
-    return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
+    return remainder === 0 ? `${fmt(hours)}h` : `${fmt(hours)}h ${fmt(remainder)}m`;
 }
 
 function formatDateTime(iso: string | null, fallback = 'No deadline'): string {
     if (!iso) return fallback;
     const date = new Date(iso);
-    return Number.isNaN(date.getTime())
-        ? fallback
-        : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
+    if (Number.isNaN(date.getTime())) return fallback;
+    const showYear = date.getFullYear() !== new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        ...(showYear ? { year: 'numeric' } : {}),
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(date);
 }
 
 function formatDate(ymd: string | null): string {
     if (!ymd) return 'No due date';
     const date = new Date(`${ymd}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? ymd : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+    if (Number.isNaN(date.getTime())) return ymd;
+    const showYear = date.getFullYear() !== new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        ...(showYear ? { year: 'numeric' } : {}),
+    }).format(date);
 }
 
 function todayLocalYmd(): string {
@@ -108,7 +126,7 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
             <Head title={subject.name} />
             <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-10 md:px-0">
                 {/* Compact top navigation + action strip */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                         href={route('subjects.index')}
                         className="surface-tile pressable text-muted-foreground hover:text-foreground inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold"
@@ -157,7 +175,9 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                         <span className="eyebrow-mono opacity-75">Subject workspace</span>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
                             <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: tones.color }} />
-                            <h1 className="text-2xl leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]">{subject.name}</h1>
+                            <h1 className="min-w-0 pb-0.5 text-2xl leading-tight font-bold tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-[32px]">
+                                {subject.name}
+                            </h1>
                             {subject.is_archived && (
                                 <span
                                     className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
@@ -185,9 +205,9 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                             backgroundColor: 'color-mix(in srgb, currentColor 5%, transparent)',
                         }}
                     >
-                        <div className="col-span-2 space-y-1.5 p-4 sm:col-span-1 sm:px-6">
+                        <div className="col-span-2 min-w-0 space-y-1.5 p-4 sm:col-span-1 sm:px-6">
                             <div className="flex items-center justify-between text-xs">
-                                <span className="eyebrow-mono opacity-70">Study ({summaryDays}d)</span>
+                                <span className="eyebrow-mono opacity-70">Study ({fmt(summaryDays)}d)</span>
                                 <span className="tabular-num font-semibold">
                                     {formatDuration(subject.weekly_study_minutes)}
                                     {target ? ` / ${formatDuration(target)}` : ''}
@@ -209,40 +229,40 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                         </div>
 
                         <div
-                            className="border-t p-4 sm:border-t-0 sm:border-l sm:px-6"
+                            className="min-w-0 border-t p-4 sm:border-t-0 sm:border-l sm:px-6"
                             style={{ borderColor: 'color-mix(in srgb, currentColor 14%, transparent)' }}
                         >
                             <p className="eyebrow-mono opacity-70">Recall mastery</p>
                             <p className="tabular-num mt-1 text-lg font-bold sm:text-xl">
                                 {subject.exercise_avg_score !== null ? `${subject.exercise_avg_score}%` : '—'}
                             </p>
-                            <p className="text-xs opacity-70">{subject.attempted_exercises_count} practiced</p>
+                            <p className="text-xs opacity-70">{fmt(subject.attempted_exercises_count)} practiced</p>
                         </div>
 
                         <div
-                            className="border-t border-l p-4 sm:border-t-0 sm:px-6"
+                            className="min-w-0 border-t border-l p-4 sm:border-t-0 sm:px-6"
                             style={{ borderColor: 'color-mix(in srgb, currentColor 14%, transparent)' }}
                         >
                             <p className="eyebrow-mono opacity-70">Open work</p>
                             <p className="tabular-num mt-1 text-lg font-bold sm:text-xl">
-                                {subject.open_assignments_count + subject.open_tasks_count} items
+                                {pluralize(subject.open_assignments_count + subject.open_tasks_count, 'item')}
                             </p>
                             <p className="text-xs opacity-70">
-                                {subject.notes_count} notes · {subject.planned_sessions_count} blocks
+                                {pluralize(subject.notes_count, 'note')} · {pluralize(subject.planned_sessions_count, 'block')}
                             </p>
                         </div>
                     </div>
                 </section>
 
                 <div className="grid gap-5 lg:grid-cols-2">
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                             <div>
                                 <p className="eyebrow-mono text-muted-foreground">Coursework</p>
                                 <div className="mt-0.5 flex items-center gap-2">
                                     <CardTitle className="text-[15px] font-semibold tracking-[-0.015em]">Assignments</CardTitle>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {assignments.length}
+                                        {fmt(assignments.length)}
                                     </span>
                                 </div>
                             </div>
@@ -271,7 +291,12 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                             >
                                                 <div className="min-w-0 flex-1 space-y-1.5">
                                                     <div className="flex flex-wrap items-center gap-1.5">
-                                                        <p className={cn('text-sm leading-snug font-semibold', completed && 'text-muted-foreground line-through')}>
+                                                        <p
+                                                            className={cn(
+                                                                'text-sm leading-snug font-semibold [overflow-wrap:anywhere]',
+                                                                completed && 'text-muted-foreground line-through',
+                                                            )}
+                                                        >
                                                             {assignment.title}
                                                         </p>
                                                         <DeadlineCountdown dueAt={assignment.due_at} completed={completed} />
@@ -305,14 +330,14 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                             <div>
                                 <p className="eyebrow-mono text-muted-foreground">Action items</p>
                                 <div className="mt-0.5 flex items-center gap-2">
                                     <CardTitle className="text-[15px] font-semibold tracking-[-0.015em]">Tasks</CardTitle>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {tasks.length}
+                                        {fmt(tasks.length)}
                                     </span>
                                 </div>
                             </div>
@@ -352,7 +377,12 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                                 />
                                                 <div className="min-w-0 flex-1 space-y-1">
                                                     <div className="flex flex-wrap items-center gap-1.5">
-                                                        <p className={cn('text-sm leading-snug font-semibold', completed && 'text-muted-foreground line-through')}>
+                                                        <p
+                                                            className={cn(
+                                                                'text-sm leading-snug font-semibold [overflow-wrap:anywhere]',
+                                                                completed && 'text-muted-foreground line-through',
+                                                            )}
+                                                        >
                                                             {task.title}
                                                         </p>
                                                         {locked && (
@@ -378,14 +408,14 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                             <div>
                                 <p className="eyebrow-mono text-muted-foreground">Focus blocks</p>
                                 <div className="mt-0.5 flex items-center gap-2">
                                     <CardTitle className="text-[15px] font-semibold tracking-[-0.015em]">Study sessions</CardTitle>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {studySessions.length}
+                                        {fmt(studySessions.length)}
                                     </span>
                                 </div>
                             </div>
@@ -404,7 +434,7 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                     {studySessions.map((session) => (
                                         <li key={session.id} className="surface-tile flex items-start justify-between gap-3 rounded-2xl p-3.5">
                                             <div className="min-w-0 flex-1 space-y-1.5">
-                                                <p className="text-sm leading-snug font-semibold">{session.title}</p>
+                                                <p className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">{session.title}</p>
                                                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                                                     <StudySessionStatusBadge status={session.status} />
                                                     <span className="text-muted-foreground inline-flex items-center gap-1 tabular-num">
@@ -436,14 +466,14 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                             <div>
                                 <p className="eyebrow-mono text-muted-foreground">Library</p>
                                 <div className="mt-0.5 flex items-center gap-2">
                                     <CardTitle className="text-[15px] font-semibold tracking-[-0.015em]">Notes</CardTitle>
                                     <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                        {notes.length}
+                                        {fmt(notes.length)}
                                     </span>
                                 </div>
                             </div>
@@ -463,9 +493,11 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                         <li key={note.id} className="surface-tile space-y-1 rounded-2xl p-3.5">
                                             <div className="flex items-center gap-1.5">
                                                 {note.is_pinned && <Pin className="size-3.5 shrink-0" style={{ color: 'var(--c-warn)' }} />}
-                                                <span className="truncate text-sm font-semibold">{note.title}</span>
+                                                <span className="truncate text-sm font-semibold" title={note.title}>
+                                                    {note.title}
+                                                </span>
                                             </div>
-                                            <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed whitespace-pre-wrap">
+                                            <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                                                 {note.summary ?? note.content}
                                             </p>
                                         </li>
@@ -476,7 +508,7 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                     </Card>
                 </div>
 
-                <Card>
+                <Card className="min-w-0">
                     <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                         <div>
                             <p className="eyebrow-mono text-muted-foreground">Active recall</p>
@@ -486,7 +518,7 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                     Practice drills
                                 </CardTitle>
                                 <span className="surface-tile text-muted-foreground tabular-num rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold">
-                                    {exercises.length}
+                                    {fmt(exercises.length)}
                                 </span>
                             </div>
                         </div>
@@ -509,7 +541,9 @@ export default function SubjectShow({ subject, summaryDays, assignments, tasks, 
                                         key={exercise.id}
                                         className="surface-tile flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm"
                                     >
-                                        <span className="min-w-0 truncate font-medium">{exercise.prompt}</span>
+                                        <span className="min-w-0 truncate font-medium" title={exercise.prompt}>
+                                            {exercise.prompt}
+                                        </span>
                                         <div className="flex shrink-0 items-center gap-1.5">
                                             <span className="surface-track text-muted-foreground rounded-full px-2 py-0.5 text-[11px] font-medium capitalize">
                                                 {exercise.difficulty}
